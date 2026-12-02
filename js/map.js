@@ -1,6 +1,11 @@
+
 /*************************************************
  * PT PUTRA TIMUR JAYA
- * MAP ENGINE V3
+ * MAP ENGINE V4.1
+ *
+ * STATUS SUMBER:
+ * STATUS BIMA
+ * BUKAN STATUS INDIHOME
  *************************************************/
 
 let map;
@@ -9,9 +14,10 @@ let markerGroup = L.layerGroup();
 const DEFAULT_CENTER = [-6.917464, 107.619123];
 const DEFAULT_ZOOM = 11;
 
-// =========================
+
+// ================================================
 // INIT MAP
-// =========================
+// ================================================
 
 function initMap() {
 
@@ -31,91 +37,169 @@ function initMap() {
 
 }
 
-// =========================
-// HAPUS MARKER
-// =========================
 
-function clearMarkers(){
+// ================================================
+// HAPUS MARKER
+// ================================================
+
+function clearMarkers() {
 
     markerGroup.clearLayers();
 
 }
 
-// =========================
-// WARNA STATUS
-// =========================
 
-function getMarkerColor(status){
+// ================================================
+// AMBIL STATUS BIMA
+// ================================================
 
-    status=(status || "").toUpperCase();
+function getMonitoringStatus(row) {
 
-    if(status.includes("COMPLETED")) return "#22C55E";
+    if (!row) return "";
 
-    if(status.includes("ACTCOMP")) return "#22C55E";
-
-    if(status.includes("CONFIG")) return "#2563EB";
-
-    if(status.includes("OGP")) return "#FACC15";
-
-    if(status=="") return "#FFFFFF";
-
-    return "#EF4444";
+    return String(
+        row.status_bima || row.status || ""
+    ).trim().toUpperCase();
 
 }
 
-// =========================
-// DRAW MARKER
-// =========================
 
-function drawMarkers(){
+// ================================================
+// WARNA STATUS
+// ================================================
+
+function getMarkerColor(status) {
+
+    status = String(status || "")
+        .trim()
+        .toUpperCase();
+
+    // HIJAU
+    if (
+        status.includes("ACTCOMP") ||
+        status.includes("COMPLETED") ||
+        status.includes("COMPCWORK")
+    ) {
+        return "#16A34A";
+    }
+
+    // BIRU
+    if (status.includes("CONFIG")) {
+        return "#2563EB";
+    }
+
+    // KUNING
+    if (status.includes("OGP")) {
+        return "#FACC15";
+    }
+
+    // HITAM = STATUS KOSONG
+    if (!status) {
+        return "#111827";
+    }
+
+    // MERAH = KENDALA / STATUS LAINNYA
+    return "#DC2626";
+
+}
+
+
+// ================================================
+// WARNA NAMA TEKNISI
+// ================================================
+
+function statusColor(status) {
+
+    return getMarkerColor(status);
+
+}
+
+
+// ================================================
+// DRAW MARKER
+// ================================================
+
+function drawMarkers() {
 
     clearMarkers();
 
-    filteredData.forEach((row)=>{
+    if (!Array.isArray(filteredData)) {
+        console.error("filteredData bukan array");
+        return;
+    }
 
-        if(row.visible===false) return;
+    filteredData.forEach((row) => {
 
-        if(row.lat==null || row.lng==null) return;
+        if (row.visible === false) return;
 
-        const originalIndex = monitoringData.indexOf(row);
+        const lat = Number(row.lat);
+        const lng = Number(row.lng);
+
+        if (
+            !Number.isFinite(lat) ||
+            !Number.isFinite(lng) ||
+            lat < -90 ||
+            lat > 90 ||
+            lng < -180 ||
+            lng > 180
+        ) {
+            return;
+        }
+
+        const originalIndex =
+            monitoringData.indexOf(row);
+
+        if (originalIndex < 0) return;
+
+        // SELALU AMBIL STATUS BIMA
+        const status = getMonitoringStatus(row);
+
+        const color = getMarkerColor(status);
+
+        const nama = shortName(row.teknisi);
 
         const icon = L.divIcon({
 
-            className:"",
+            className: "",
 
-            html:`
+            html: `
+                <div class="tech-marker">
 
-            <div class="tech-marker">
+                    <i
+                        class="bi bi-person-workspace helmet"
+                        style="color:${color} !important;">
+                    </i>
 
-                <i class="bi bi-person-workspace helmet"></i>
+                    <span
+                        class="name"
+                        style="
+                            color:${color} !important;
+                            font-weight:700;
+                        ">
 
-                <span
-                    class="name"
-                    style="color:${statusColor(row.status)}">
+                        ${nama}
 
-                    ${shortName(row.teknisi)}
+                    </span>
 
-                </span>
-
-            </div>
-
+                </div>
             `,
 
-            iconSize:[70,20],
-            iconAnchor:[10,10]
+            iconSize: [70, 20],
+
+            iconAnchor: [10, 10]
 
         });
 
         const marker = L.marker(
-            [row.lat,row.lng],
+            [lat, lng],
             {
-                icon:icon
+                icon: icon
             }
         );
 
         marker.addTo(markerGroup);
 
-        marker.on("click",function(){
+        marker.on("click", function() {
 
             showDetail(originalIndex);
 
@@ -125,156 +209,198 @@ function drawMarkers(){
 
 }
 
-// =========================
+
+// ================================================
 // DETAIL WO
-// =========================
+// ================================================
 
-function showDetail(index){
+function showDetail(index) {
 
-    const row=monitoringData[index];
+    const row = monitoringData[index];
 
-    document.getElementById("detailWO").innerHTML=`
+    if (!row) return;
+
+    const status = getMonitoringStatus(row);
+
+    const color = getMarkerColor(status);
+
+    document.getElementById("detailWO").innerHTML = `
 
         <table class="table">
 
-        <tr>
+            <tr>
+                <th>WO</th>
+                <td>${row.wo || "-"}</td>
+            </tr>
 
-        <th>WO</th>
+            <tr>
+                <th>Teknisi</th>
+                <td>${row.teknisi || "-"}</td>
+            </tr>
 
-        <td>${row.wo}</td>
+            <tr>
+                <th>Status BIMA</th>
 
-        </tr>
+                <td>
+                    <span style="
+                        background:${color};
+                        color:${status === "OGP" ? "#111827" : "#ffffff"};
+                        padding:4px 9px;
+                        border-radius:5px;
+                        font-weight:bold;
+                    ">
+                        ${status || "BELUM UPDATE"}
+                    </span>
+                </td>
+            </tr>
 
-        <tr>
+            <tr>
+                <th>SC</th>
+                <td>${row.sc || "-"}</td>
+            </tr>
 
-        <th>Teknisi</th>
+            <tr>
+                <th>ODP</th>
+                <td>${row.odp || "-"}</td>
+            </tr>
 
-        <td>${row.teknisi}</td>
+            <tr>
+                <th>Tanggal</th>
+                <td>${row.tanggal || "-"}</td>
+            </tr>
 
-        </tr>
+            <tr>
+                <th>Keterangan</th>
+                <td>${row.keterangan || "-"}</td>
+            </tr>
 
-        <tr>
-
-        <th>Status</th>
-
-        <td>${row.status}</td>
-
-        </tr>
-
-        <tr>
-
-        <th>SC</th>
-
-        <td>${row.sc}</td>
-
-        </tr>
-
-        <tr>
-
-        <th>ODP</th>
-
-        <td>${row.odp}</td>
-
-        </tr>
-
-        <tr>
-
-        <th>Tanggal</th>
-
-        <td>${row.tanggal}</td>
-
-        </tr>
-
-        <tr>
-
-        <th>Keterangan</th>
-
-        <td>${row.keterangan}</td>
-
-        </tr>
-
-        <tr>
-
-        <th>Tikor</th>
-
-        <td>${row.lat}, ${row.lng}</td>
-
-        </tr>
+            <tr>
+                <th>Tikor</th>
+                <td>${row.lat}, ${row.lng}</td>
+            </tr>
 
         </table>
 
     `;
 
     map.flyTo(
-
-        [row.lat,row.lng],
-
+        [Number(row.lat), Number(row.lng)],
         17,
-
         {
-
-            animate:true,
-
-            duration:1
-
+            animate: true,
+            duration: 1
         }
-
     );
 
 }
 
-// =========================
+
+// ================================================
 // ZOOM KE WO
-// =========================
+// ================================================
 
-function zoomToWO(index){
+function zoomToWO(index) {
 
-    const row=monitoringData[index];
+    const row = monitoringData[index];
+
+    if (!row) return;
+
+    const lat = Number(row.lat);
+    const lng = Number(row.lng);
+
+    if (
+        !Number.isFinite(lat) ||
+        !Number.isFinite(lng)
+    ) return;
 
     map.flyTo(
-
-        [row.lat,row.lng],
-
+        [lat, lng],
         17
-
     );
 
     showDetail(index);
 
 }
-function markerColor(status){
 
-    status=(status||"").toUpperCase();
 
-    if(status.includes("ACTCOMP")) return "green";
+// ================================================
+// WARNA BADGE STATUS
+// ================================================
 
-    if(status.includes("COMPLETED")) return "green";
+function markerColor(status) {
 
-    if(status.includes("CONFIG")) return "blue";
+    status = String(status || "")
+        .trim()
+        .toUpperCase();
 
-    if(status.includes("OGP")) return "yellow";
+    if (
+        status.includes("ACTCOMP") ||
+        status.includes("COMPLETED") ||
+        status.includes("COMPCWORK")
+    ) {
+        return "green";
+    }
+
+    if (status.includes("CONFIG")) {
+        return "blue";
+    }
+
+    if (status.includes("OGP")) {
+        return "yellow";
+    }
+
+    if (!status) {
+        return "black";
+    }
 
     return "red";
 
 }
 
-function shortName(nama){
 
-    nama=nama.replace("PTJ ","");
+// ================================================
+// NAMA SINGKAT TEKNISI
+// ================================================
 
-    nama=nama.split("&")[0];
+function shortName(nama) {
 
-    nama=nama.trim();
+    nama = String(nama || "").trim();
 
-    return nama.split(" ")[0];
+    nama = nama.replace(/PTJ\s*/i, "");
+
+    nama = nama.split("&")[0];
+
+    nama = nama.trim();
+
+    return nama.split(/\s+/)[0] || "-";
 
 }
-function statusColor(status){
-    status=(status||"").toUpperCase();
-    if(status.includes("ACTCOMP")) return "#16a34a";
-    if(status.includes("COMPLETED")) return "#16a34a";
-    if(status.includes("CONFIG")) return "#2563eb";
-    if(status.includes("OGP")) return "#f59e0b";
-    if(status=="") return "#111827";   // Hitam = belum update
-    return "#dc2626";                  // Merah = kendala
+
+
+// ================================================
+// DEBUG STATUS
+// ================================================
+
+function debugStatusMonitoring() {
+
+    console.table(
+
+        monitoringData.map(row => ({
+
+            WO: row.wo,
+
+            Teknisi: row.teknisi,
+
+            StatusBima: row.status_bima,
+
+            Status: row.status,
+
+            Warna: getMarkerColor(
+                getMonitoringStatus(row)
+            )
+
+        }))
+
+    );
+
 }
