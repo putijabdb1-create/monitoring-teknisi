@@ -5,7 +5,7 @@
  * MAP ENGINE
  *
  * STATUS UTAMA:
- * STATUS BIMA
+ * STATUS AF
  *************************************************/
 
 
@@ -60,35 +60,20 @@ function initMap(){
 
 
 //=======================================
-// AMBIL STATUS BIMA
+// AMBIL STATUS AF
 //=======================================
 
 function getBimaStatus(row){
 
     if(!row) return "";
 
-    if(
-
-        Object.prototype.hasOwnProperty.call(
-            row,
-            "status_bima"
-        )
-
-    ){
-
-        return String(
-
-            row.status_bima || ""
-
-        ).trim().toUpperCase();
-
+    // SUMBER UTAMA: kolom AF (STATUS) dari API.
+    // status_bima hanya fallback untuk data API versi lama.
+    if(Object.prototype.hasOwnProperty.call(row, "status")){
+        return String(row.status || "").trim().toUpperCase();
     }
 
-    return String(
-
-        row.status || ""
-
-    ).trim().toUpperCase();
+    return String(row.status_bima || "").trim().toUpperCase();
 
 }
 
@@ -109,8 +94,6 @@ function isKendalaStatus(status){
 
         "WORKFAIL",
 
-        "SEND SURVEY",
-
         "RESCHEDULE",
 
         "KENDALA",
@@ -121,9 +104,7 @@ function isKendalaStatus(status){
 
         "REJECT",
 
-        "CANCEL",
-
-        "COMWORK"
+        "CANCEL"
 
     ];
 
@@ -295,7 +276,7 @@ function drawMarkers(){
         if(originalIndex < 0) return;
 
 
-        // STATUS BIMA
+        // STATUS AF
 
         const status = getBimaStatus(row);
 
@@ -424,7 +405,7 @@ function showDetail(index){
 
             <tr>
 
-                <th>Status BIMA</th>
+                <th>Status</th>
 
                 <td>
 
@@ -600,7 +581,7 @@ function debugStatusMap(){
 
             Teknisi:row.teknisi,
 
-            StatusBima:getBimaStatus(row),
+            StatusAF:getBimaStatus(row),
 
             Warna:getMarkerColor(
 
