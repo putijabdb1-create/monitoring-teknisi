@@ -60,155 +60,94 @@ function initMap(){
 
 
 //=======================================
-// AMBIL STATUS AF
+// STATUS ENGINE FINAL - SUMBER KOLOM AF
 //=======================================
 
 function getBimaStatus(row){
 
     if(!row) return "";
 
-    // SUMBER UTAMA: kolom AF (STATUS) dari API.
-    // status_bima hanya fallback untuk data API versi lama.
-    if(Object.prototype.hasOwnProperty.call(row, "status")){
-        return String(row.status || "").trim().toUpperCase();
-    }
+    // Backend mengirim row.status dari kolom AF.
+    // Alias status_bima hanya untuk kompatibilitas lama.
+    const value = Object.prototype.hasOwnProperty.call(row, "status")
+        ? row.status
+        : row.status_bima;
 
-    return String(row.status_bima || "").trim().toUpperCase();
-
+    return String(value || "")
+        .trim()
+        .toUpperCase()
+        .replace(/\s+/g, " ");
 }
 
-
-//=======================================
-// KATEGORI KENDALA
-//=======================================
-
-function isKendalaStatus(status){
+function getStatusCategory(status){
 
     status = String(status || "")
-
         .trim()
+        .toUpperCase()
+        .replace(/\s+/g, " ");
 
-        .toUpperCase();
+    if(!status) return "BLANK";
 
-    const kendalaList = [
+    if(status === "ACTCOMP") return "ACTCOMP";
 
-        "WORKFAIL",
+    if(status.startsWith("COMPLETED")) return "COMPLETED";
 
-        "RESCHEDULE",
+    if(status === "CONFIG") return "CONFIG";
 
-        "KENDALA",
+    if(status === "TARIK DC") return "TARIK DC";
 
-        "GAGAL",
+    if(status === "CP RNA") return "CP RNA";
 
-        "FAILED",
+    if(status === "OGP") return "OGP";
 
-        "REJECT",
+    if(status === "SUDAH TARIK") return "SUDAH TARIK";
 
-        "CANCEL"
-
-    ];
-
-    return kendalaList.some(item =>
-
-        status.includes(item)
-
-    );
-
+    return "KENDALA";
 }
 
+function getStatusColor(status){
 
-//=======================================
-// KATEGORI COMPLETED
-//=======================================
+    const category = getStatusCategory(status);
+
+    const colors = {
+        ACTCOMP: "#2563EB",       // Biru
+        COMPLETED: "#16A34A",     // Hijau
+        CONFIG: "#2563EB",        // Biru
+        "TARIK DC": "#2563EB",    // Biru
+        "CP RNA": "#FACC15",      // Kuning
+        OGP: "#9CA3AF",           // Abu-abu
+        "SUDAH TARIK": "#9CA3AF", // Abu-abu
+        BLANK: "#111827",         // Hitam
+        KENDALA: "#DC2626"        // Merah
+    };
+
+    return colors[category];
+}
 
 function isCompletedStatus(status){
 
-    status = String(status || "")
+    const category = getStatusCategory(status);
 
-        .trim()
-
-        .toUpperCase();
-
-    return (
-
-        status.includes("COMPLETED") ||
-
-        status.includes("ACTCOMP") ||
-
-        status.includes("COMPCWORK")
-
-    );
-
+    return category === "ACTCOMP" ||
+           category === "COMPLETED";
 }
 
+function isKendalaStatus(status){
+
+    return getStatusCategory(status) === "KENDALA";
+}
 
 //=======================================
-// WARNA STATUS
+// WARNA MARKER
 //=======================================
 
 function getMarkerColor(status){
-
-    status = String(status || "")
-
-        .trim()
-
-        .toUpperCase();
-
-
-    // HIJAU
-
-    if(isCompletedStatus(status)){
-
-        return "#16A34A";
-
-    }
-
-
-    // BIRU
-
-    if(status.includes("CONFIG")){
-
-        return "#2563EB";
-
-    }
-
-
-    // KUNING
-
-    if(status.includes("OGP")){
-
-        return "#FACC15";
-
-    }
-
-
-    // MERAH
-
-    if(isKendalaStatus(status)){
-
-        return "#DC2626";
-
-    }
-
-
-    // HITAM
-    // STARWORK / KOSONG / STATUS LAIN
-
-    return "#111827";
-
+    return getStatusColor(status);
 }
-
-
-//=======================================
-// STATUS COLOR
-//=======================================
 
 function statusColor(status){
-
-    return getMarkerColor(status);
-
+    return getStatusColor(status);
 }
-
 
 //=======================================
 // HAPUS MARKER
@@ -240,6 +179,12 @@ function drawMarkers(){
     filteredData.forEach(row=>{
 
         if(row.visible === false) return;
+
+        // Koordinat kosong/null tidak boleh berubah menjadi 0,0.
+        if(row.lat === null || row.lat === undefined || row.lat === "" ||
+           row.lng === null || row.lng === undefined || row.lng === ""){
+            return;
+        }
 
         const lat = Number(row.lat);
 
@@ -375,11 +320,8 @@ function showDetail(index){
 
 
     const textColor =
-
-        status.includes("OGP")
-
+        getStatusCategory(status) === "CP RNA"
         ? "#111827"
-
         : "#FFFFFF";
 
 
@@ -476,27 +418,29 @@ function showDetail(index){
     `;
 
 
-    map.flyTo(
+    if(row.lat === null || row.lat === undefined || row.lat === "" ||
+       row.lng === null || row.lng === undefined || row.lng === ""){
+        return;
+    }
 
-        [
+    const lat = Number(row.lat);
+    const lng = Number(row.lng);
 
-            Number(row.lat),
-
-            Number(row.lng)
-
-        ],
-
-        17,
-
-        {
-
-            animate:true,
-
-            duration:1
-
-        }
-
-    );
+    if(
+        Number.isFinite(lat) &&
+        Number.isFinite(lng) &&
+        lat >= -90 && lat <= 90 &&
+        lng >= -180 && lng <= 180
+    ){
+        map.flyTo(
+            [lat, lng],
+            17,
+            {
+                animate:true,
+                duration:1
+            }
+        );
+    }
 
 }
 
@@ -510,6 +454,12 @@ function zoomToWO(index){
     const row = monitoringData[index];
 
     if(!row) return;
+
+    if(row.lat === null || row.lat === undefined || row.lat === "" ||
+       row.lng === null || row.lng === undefined || row.lng === ""){
+        showDetail(index);
+        return;
+    }
 
     const lat = Number(row.lat);
 
