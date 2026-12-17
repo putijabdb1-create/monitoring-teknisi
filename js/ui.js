@@ -10,73 +10,81 @@
 
 
 //=======================================
-// AMBIL STATUS AF
+// STATUS ENGINE FINAL - SUMBER KOLOM AF
 //=======================================
 
 function getBimaStatus(row){
 
     if(!row) return "";
 
-    // SUMBER UTAMA: kolom AF (STATUS) dari API.
-    // status_bima hanya fallback untuk data API versi lama.
-    if(Object.prototype.hasOwnProperty.call(row, "status")){
-        return String(row.status || "").trim().toUpperCase();
-    }
+    // Backend mengirim row.status dari kolom AF.
+    // Alias status_bima hanya untuk kompatibilitas lama.
+    const value = Object.prototype.hasOwnProperty.call(row, "status")
+        ? row.status
+        : row.status_bima;
 
-    return String(row.status_bima || "").trim().toUpperCase();
-
+    return String(value || "")
+        .trim()
+        .toUpperCase()
+        .replace(/\s+/g, " ");
 }
 
-
-//=======================================
-// KATEGORI KENDALA
-//=======================================
-
-function isKendalaStatus(status){
+function getStatusCategory(status){
 
     status = String(status || "")
         .trim()
-        .toUpperCase();
+        .toUpperCase()
+        .replace(/\s+/g, " ");
 
-    const kendalaList = [
+    if(!status) return "BLANK";
 
-        "WORKFAIL",
-        "RESCHEDULE",
-        "KENDALA",
-        "GAGAL",
-        "FAILED",
-        "REJECT",
-        "CANCEL"
+    if(status === "ACTCOMP") return "ACTCOMP";
 
-    ];
+    if(status.startsWith("COMPLETED")) return "COMPLETED";
 
-    return kendalaList.some(item =>
-        status.includes(item)
-    );
+    if(status === "CONFIG") return "CONFIG";
 
+    if(status === "TARIK DC") return "TARIK DC";
+
+    if(status === "CP RNA") return "CP RNA";
+
+    if(status === "OGP") return "OGP";
+
+    if(status === "SUDAH TARIK") return "SUDAH TARIK";
+
+    return "KENDALA";
 }
 
+function getStatusColor(status){
 
-//=======================================
-// KATEGORI COMPLETED
-//=======================================
+    const category = getStatusCategory(status);
+
+    const colors = {
+        ACTCOMP: "#2563EB",       // Biru
+        COMPLETED: "#16A34A",     // Hijau
+        CONFIG: "#2563EB",        // Biru
+        "TARIK DC": "#2563EB",    // Biru
+        "CP RNA": "#FACC15",      // Kuning
+        OGP: "#9CA3AF",           // Abu-abu
+        "SUDAH TARIK": "#9CA3AF", // Abu-abu
+        BLANK: "#111827",         // Hitam
+        KENDALA: "#DC2626"        // Merah
+    };
+
+    return colors[category];
+}
 
 function isCompletedStatus(status){
 
-    status = String(status || "")
-        .trim()
-        .toUpperCase();
+    const category = getStatusCategory(status);
 
-    return (
+    return category === "ACTCOMP" ||
+           category === "COMPLETED";
+}
 
-        status.includes("COMPLETED") ||
+function isKendalaStatus(status){
 
-        status.includes("ACTCOMP") ||
-
-        status.includes("COMPCWORK")
-
-    );
-
+    return getStatusCategory(status) === "KENDALA";
 }
 
 
@@ -86,72 +94,58 @@ function isCompletedStatus(status){
 
 function dashboardSummary(){
 
-    document.getElementById("totalWO").innerHTML =
-        filteredData.length;
+    const data = Array.isArray(filteredData) ? filteredData : [];
 
     let completed = 0;
-
     let config = 0;
-
     let ogp = 0;
-
     let kendala = 0;
 
     const teknisi = new Set();
 
-    filteredData.forEach(row => {
-
-        if(row.teknisi){
-
-            teknisi.add(row.teknisi);
-
-        }
+    data.forEach(row => {
 
         const status = getBimaStatus(row);
+        const category = getStatusCategory(status);
 
-        if(isCompletedStatus(status)){
+        if(row.teknisi && String(row.teknisi).trim()){
+            teknisi.add(String(row.teknisi).trim());
+        }
 
+        // Completed = ACTCOMP + COMPLETED
+        if(category === "ACTCOMP" || category === "COMPLETED"){
             completed++;
-
         }
 
-        else if(status.includes("CONFIG")){
-
+        // Config = CONFIG + TARIK DC
+        else if(category === "CONFIG" || category === "TARIK DC"){
             config++;
-
         }
 
-        else if(status.includes("OGP")){
-
+        else if(category === "OGP"){
             ogp++;
-
         }
 
-        else if(isKendalaStatus(status)){
-
+        // Kendala = semua status yang dikategorikan merah.
+        // CP RNA, OGP, SUDAH TARIK, BLANK tidak dihitung kendala.
+        else if(category === "KENDALA"){
             kendala++;
-
         }
 
     });
 
-    document.getElementById("completed").innerHTML =
-        completed;
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if(el) el.textContent = value;
+    };
 
-    document.getElementById("config").innerHTML =
-        config;
-
-    document.getElementById("ogp").innerHTML =
-        ogp;
-
-    document.getElementById("kendala").innerHTML =
-        kendala;
-
-    document.getElementById("teknisiAktif").innerHTML =
-        teknisi.size;
-
+    setText("totalWO", data.length);
+    setText("completed", completed);
+    setText("config", config);
+    setText("ogp", ogp);
+    setText("kendala", kendala);
+    setText("teknisiAktif", teknisi.size);
 }
-
 
 //=======================================
 // LIST TEKNISI
@@ -291,48 +285,12 @@ function buildWOList(){
 function statusBadge(row){
 
     const status = getBimaStatus(row);
-
-    let color = "#111827";
-
-    let textColor = "#FFFFFF";
-
-    // HIJAU
-    if(isCompletedStatus(status)){
-
-        color = "#16A34A";
-
-    }
-
-    // BIRU
-    else if(status.includes("CONFIG")){
-
-        color = "#2563EB";
-
-    }
-
-    // KUNING
-    else if(status.includes("OGP")){
-
-        color = "#FACC15";
-
-        textColor = "#111827";
-
-    }
-
-    // MERAH
-    else if(isKendalaStatus(status)){
-
-        color = "#DC2626";
-
-    }
-
-    // HITAM
-    // STARWORK / KOSONG / STATUS BELUM DIKENALI
+    const category = getStatusCategory(status);
+    const color = getStatusColor(status);
+    const textColor = category === "CP RNA" ? "#111827" : "#FFFFFF";
 
     return `
-
         <span
-
             style="
                 color:${textColor};
                 background:${color};
@@ -342,15 +300,10 @@ function statusBadge(row){
                 display:inline-block;
                 white-space:nowrap;
             ">
-
-            ${status}
-
+            ${status || "BLANK"}
         </span>
-
     `;
-
 }
-
 
 //=======================================
 // CHECKLIST WO
