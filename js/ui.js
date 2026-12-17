@@ -425,7 +425,6 @@ function debugStatusUI(){
             STATUS_BIMA: getBimaStatus(row),
 
             WARNA: statusBadge(row)
-
         }))
 
     );
