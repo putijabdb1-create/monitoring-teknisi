@@ -1,52 +1,177 @@
+
 /*************************************************
  * PT PUTRA TIMUR JAYA
- * UI ENGINE V2
+ * MONITORING TEKNISI V3.1 FINAL
+ * UI ENGINE
+ *
+ * STATUS UTAMA:
+ * STATUS BIMA
  *************************************************/
+
+
+//=======================================
+// AMBIL STATUS BIMA
+//=======================================
+
+function getBimaStatus(row){
+
+    if(!row) return "";
+
+    // Prioritaskan STATUS BIMA.
+    // Jika property tersedia tetapi kosong,
+    // jangan mengambil kolom Status INDIHOME.
+
+    if(
+        Object.prototype.hasOwnProperty.call(
+            row,
+            "status_bima"
+        )
+    ){
+
+        return String(
+            row.status_bima || ""
+        ).trim().toUpperCase();
+
+    }
+
+    // Kompatibilitas dengan API versi lama
+    return String(
+        row.status || ""
+    ).trim().toUpperCase();
+
+}
+
+
+//=======================================
+// KATEGORI KENDALA
+//=======================================
+
+function isKendalaStatus(status){
+
+    status = String(status || "")
+        .trim()
+        .toUpperCase();
+
+    const kendalaList = [
+
+        "WORKFAIL",
+        "SEND SURVEY",
+        "RESCHEDULE",
+        "KENDALA",
+        "GAGAL",
+        "FAILED",
+        "REJECT",
+        "CANCEL",
+        "COMWORK"
+
+    ];
+
+    return kendalaList.some(item =>
+        status.includes(item)
+    );
+
+}
+
+
+//=======================================
+// KATEGORI COMPLETED
+//=======================================
+
+function isCompletedStatus(status){
+
+    status = String(status || "")
+        .trim()
+        .toUpperCase();
+
+    return (
+
+        status.includes("COMPLETED") ||
+
+        status.includes("ACTCOMP") ||
+
+        status.includes("COMPCWORK")
+
+    );
+
+}
+
+
 //=======================================
 // HITUNG DASHBOARD
 //=======================================
 
 function dashboardSummary(){
 
-    document.getElementById("totalWO").innerHTML = filteredData.length;
+    document.getElementById("totalWO").innerHTML =
+        filteredData.length;
 
-    let completed=0;
-    let config=0;
-    let ogp=0;
-    let kendala=0;
+    let completed = 0;
 
-    const teknisi=new Set();
+    let config = 0;
 
-    filteredData.forEach(row=>{
+    let ogp = 0;
 
-        teknisi.add(row.teknisi);
+    let kendala = 0;
 
-        let status=(row.status || "").toUpperCase();
+    const teknisi = new Set();
 
-        if(status.includes("COMPLETED") || status.includes("ACTCOMP"))
+    filteredData.forEach(row => {
+
+        if(row.teknisi){
+
+            teknisi.add(row.teknisi);
+
+        }
+
+        const status = getBimaStatus(row);
+
+        if(isCompletedStatus(status)){
+
             completed++;
 
-        else if(status.includes("CONFIG"))
+        }
+
+        else if(status.includes("CONFIG")){
+
             config++;
 
-        else if(status.includes("OGP"))
+        }
+
+        else if(status.includes("OGP")){
+
             ogp++;
 
-        else
+        }
+
+        else if(isKendalaStatus(status)){
+
             kendala++;
+
+        }
 
     });
 
-    document.getElementById("completed").innerHTML = completed;
-    document.getElementById("config").innerHTML = config;
-    document.getElementById("ogp").innerHTML = ogp;
-    document.getElementById("kendala").innerHTML = kendala;
-    document.getElementById("teknisiAktif").innerHTML = teknisi.size;
+    document.getElementById("completed").innerHTML =
+        completed;
+
+    document.getElementById("config").innerHTML =
+        config;
+
+    document.getElementById("ogp").innerHTML =
+        ogp;
+
+    document.getElementById("kendala").innerHTML =
+        kendala;
+
+    document.getElementById("teknisiAktif").innerHTML =
+        teknisi.size;
 
 }
 
+
 //=======================================
-// LIST TEKNISI (GROUP BY TEKNISI)
+// LIST TEKNISI
+// GROUP BY TEKNISI
 //=======================================
 
 function buildWOList(){
@@ -57,35 +182,39 @@ function buildWOList(){
 
     filteredData.forEach((row,index)=>{
 
-        if(!teknisiGroup[row.teknisi]){
+        const nama = row.teknisi || "TANPA NAMA";
 
-            teknisiGroup[row.teknisi]=[];
+        if(!teknisiGroup[nama]){
+
+            teknisiGroup[nama] = [];
 
         }
 
         row.index = monitoringData.indexOf(row);
 
-        teknisiGroup[row.teknisi].push(row);
+        teknisiGroup[nama].push(row);
 
     });
 
-    let html="";
+    let html = "";
 
     Object.keys(teknisiGroup).forEach((namaTeknisi,i)=>{
 
-        const dataWO=teknisiGroup[namaTeknisi];
+        const dataWO = teknisiGroup[namaTeknisi];
 
-        html+=`
+        html += `
 
         <div class="wo-card">
 
             <div
+
                 style="
-                cursor:pointer;
-                display:flex;
-                justify-content:space-between;
-                align-items:center;
+                    cursor:pointer;
+                    display:flex;
+                    justify-content:space-between;
+                    align-items:center;
                 "
+
                 onclick="toggleGroup(${i})">
 
                 <div>
@@ -112,34 +241,43 @@ function buildWOList(){
 
             </div>
 
-            <div id="group${i}" style="margin-top:10px;">
+            <div
+                id="group${i}"
+                style="margin-top:10px;"
+            >
 
         `;
 
-        dataWO.forEach((row)=>{
+        dataWO.forEach(row=>{
 
-            html+=`
+            html += `
 
             <div
+
                 style="
-                display:flex;
-                justify-content:space-between;
-                align-items:center;
-                margin:6px 0;
+                    display:flex;
+                    justify-content:space-between;
+                    align-items:center;
+                    margin:6px 0;
+                    gap:5px;
                 ">
 
                 <label>
 
                     <input
-					type="checkbox"
-					${row.visible !== false ? "checked" : ""}
-					onchange="toggleWO(${row.index},this.checked)">
 
-                    ${row.wo}
+                        type="checkbox"
+
+                        ${row.visible !== false ? "checked" : ""}
+
+                        onchange="toggleWO(${row.index},this.checked)"
+                    >
+
+                    ${row.wo || "-"}
 
                 </label>
 
-                ${statusBadge(row.status)}
+                ${statusBadge(row)}
 
             </div>
 
@@ -147,7 +285,7 @@ function buildWOList(){
 
         });
 
-        html+=`
+        html += `
 
             </div>
 
@@ -157,69 +295,139 @@ function buildWOList(){
 
     });
 
-    list.innerHTML=html;
+    list.innerHTML = html;
 
 }
 
+
 //=======================================
-// WARNA STATUS
+// WARNA STATUS BADGE
 //=======================================
 
-function statusBadge(status){
+function statusBadge(row){
 
-	status=(status || "").toUpperCase();
+    const status = getBimaStatus(row);
 
-	let color="#111827"; // Hitam = belum ada status
-	if(status.includes("COMPLETED")) color="#16a34a";
-	else if(status.includes("ACTCOMP")) color="#16a34a";
-	else if(status.includes("CONFIG")) color="#2563eb";
-	else if(status.includes("OGP")) color="#facc15";
-	else if(status!="") color="#dc2626"; // Status lain = merah (kendala)
+    let color = "#111827";
+
+    let textColor = "#FFFFFF";
+
+    // HIJAU
+    if(isCompletedStatus(status)){
+
+        color = "#16A34A";
+
+    }
+
+    // BIRU
+    else if(status.includes("CONFIG")){
+
+        color = "#2563EB";
+
+    }
+
+    // KUNING
+    else if(status.includes("OGP")){
+
+        color = "#FACC15";
+
+        textColor = "#111827";
+
+    }
+
+    // MERAH
+    else if(isKendalaStatus(status)){
+
+        color = "#DC2626";
+
+    }
+
+    // HITAM
+    // STARWORK / KOSONG / STATUS BELUM DIKENALI
+
     return `
 
-    <span
-    style="
-    color:white;
-    background:${color};
-    padding:4px 10px;
-    border-radius:8px;
-    font-size:12px;
-    ">
+        <span
 
-    ${status}
+            style="
+                color:${textColor};
+                background:${color};
+                padding:4px 10px;
+                border-radius:8px;
+                font-size:12px;
+                display:inline-block;
+                white-space:nowrap;
+            ">
 
-    </span>
+            ${status}
+
+        </span>
 
     `;
+
 }
 
+
 //=======================================
-// CHECKLIST
+// CHECKLIST WO
 //=======================================
 
 function toggleWO(index,checked){
+
+    if(!monitoringData[index]) return;
 
     monitoringData[index].visible = checked;
 
     applyFilter();
 
 }
+
+
 //=======================================
 // EXPAND / COLLAPSE
 //=======================================
 
 function toggleGroup(id){
 
-    const div=document.getElementById("group"+id);
+    const div = document.getElementById("group"+id);
 
-    if(div.style.display==="none"){
+    if(!div) return;
 
-        div.style.display="block";
+    if(div.style.display === "none"){
 
-    }else{
-
-        div.style.display="none";
+        div.style.display = "block";
 
     }
+
+    else{
+
+        div.style.display = "none";
+
+    }
+
+}
+
+
+//=======================================
+// DEBUG STATUS
+//=======================================
+
+function debugStatusUI(){
+
+    console.table(
+
+        filteredData.map(row=>({
+
+            WO: row.wo,
+
+            Teknisi: row.teknisi,
+
+            STATUS_BIMA: getBimaStatus(row),
+
+            WARNA: statusBadge(row)
+
+        }))
+
+    );
 
 }
