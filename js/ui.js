@@ -65,8 +65,8 @@ function getStatusColor(status){
         CONFIG: "#2563EB",        // Biru
         "TARIK DC": "#2563EB",    // Biru
         "CP RNA": "#FACC15",      // Kuning
-        OGP: "#9CA3AF",           // Abu-abu
-        "SUDAH TARIK": "#9CA3AF", // Abu-abu
+        OGP: "#6B7280",          // Abu-abu
+        "SUDAH TARIK": "#6B7280", // Abu-abu
         BLANK: "#111827",         // Hitam
         KENDALA: "#DC2626"        // Merah
     };
