@@ -5,39 +5,25 @@
  * UI ENGINE
  *
  * STATUS UTAMA:
- * STATUS BIMA
+ * STATUS AF
  *************************************************/
 
 
 //=======================================
-// AMBIL STATUS BIMA
+// AMBIL STATUS AF
 //=======================================
 
 function getBimaStatus(row){
 
     if(!row) return "";
 
-    // Prioritaskan STATUS BIMA.
-    // Jika property tersedia tetapi kosong,
-    // jangan mengambil kolom Status INDIHOME.
-
-    if(
-        Object.prototype.hasOwnProperty.call(
-            row,
-            "status_bima"
-        )
-    ){
-
-        return String(
-            row.status_bima || ""
-        ).trim().toUpperCase();
-
+    // SUMBER UTAMA: kolom AF (STATUS) dari API.
+    // status_bima hanya fallback untuk data API versi lama.
+    if(Object.prototype.hasOwnProperty.call(row, "status")){
+        return String(row.status || "").trim().toUpperCase();
     }
 
-    // Kompatibilitas dengan API versi lama
-    return String(
-        row.status || ""
-    ).trim().toUpperCase();
+    return String(row.status_bima || "").trim().toUpperCase();
 
 }
 
@@ -55,14 +41,12 @@ function isKendalaStatus(status){
     const kendalaList = [
 
         "WORKFAIL",
-        "SEND SURVEY",
         "RESCHEDULE",
         "KENDALA",
         "GAGAL",
         "FAILED",
         "REJECT",
-        "CANCEL",
-        "COMWORK"
+        "CANCEL"
 
     ];
 
@@ -422,7 +406,7 @@ function debugStatusUI(){
 
             Teknisi: row.teknisi,
 
-            STATUS_BIMA: getBimaStatus(row),
+            STATUS_AF: getBimaStatus(row),
 
             WARNA: statusBadge(row)
         }))
