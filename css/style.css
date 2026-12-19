@@ -818,29 +818,14 @@ ACTIVE FILTER
   .report-panel,.sto-section{break-inside:avoid}
 }
 
-/* ================= V5 HOURLY PRODUCTIVITY REPORT ================= */
-.productivity-capture{min-width:1500px;}
-.hourly-table-wrap{overflow-x:auto!important;max-height:none!important;}
-.productivity-hour-table{width:100%;min-width:1450px;table-layout:auto;font-size:9px;}
-.productivity-hour-table thead tr:first-child th{background:#1767a9;color:#fff;text-align:center;font-size:10px;border-color:#0f4f87;}
-.productivity-hour-table thead tr:nth-child(2) th{background:#dceaf7;color:#173a60;text-align:center;font-size:8px;}
-.productivity-hour-table th,.productivity-hour-table td{padding:6px 6px;text-align:center;border:1px solid #cbd5e1;}
-.productivity-hour-table th:first-child,.productivity-hour-table td:first-child,
-.productivity-hour-table th:nth-child(2),.productivity-hour-table td:nth-child(2){text-align:left;}
-.productivity-hour-table .hour-ps{background:#e6f3df;color:#245b20;font-weight:750;}
-.productivity-hour-table .hour-estimate{background:#fff0c9;color:#80520a;font-weight:700;}
-.productivity-hour-table .hour-issue{background:#fce2d7;color:#8b321b;font-weight:700;}
-.productivity-hour-table .total-ps{background:#d8edcf;color:#1f5a20;font-weight:850;}
-.productivity-hour-table .total-estimate{background:#ffe4a6;color:#754900;font-weight:800;}
-.productivity-hour-table .total-issue{background:#f6d0c4;color:#8b321b;font-weight:800;}
-.productivity-hour-table .total-left{background:#fff0c9;color:#80520a;font-weight:800;}
-.productivity-hour-table .prod-cell{font-weight:850;color:#1455a0;}
-.productivity-hour-table .center-num{text-align:center;}
-.productivity-hour-table tfoot th,.productivity-hour-table tfoot td{background:#dceafa;font-weight:850;border-top:2px solid #8eafd4;}
-.productivity-capture .report-kpis{grid-template-columns:repeat(7,minmax(105px,1fr));}
-@media(max-width:1100px){.productivity-capture{min-width:1450px;}.productivity-capture .report-kpis{grid-template-columns:repeat(4,minmax(105px,1fr));}}
-@media print{
-  .productivity-capture{min-width:0!important;width:100%!important;}
-  .productivity-hour-table{min-width:0!important;font-size:6.5px!important;}
-  .productivity-hour-table th,.productivity-hour-table td{padding:3px!important;}
-}
+
+/* V5: tombol salin gambar per area */
+.area-report-block{margin:14px 0 20px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;}
+.area-copy-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;background:#eef4fb;border-bottom:1px solid #cbd5e1;color:#164e86;font-size:12px;}
+.area-copy-toolbar .btn{white-space:nowrap;font-size:11px;font-weight:700;}
+.area-capture{background:#fff;padding:12px;overflow:visible;}
+.area-capture .capture-brand{margin-bottom:8px;}
+.area-capture .capture-meta{margin-bottom:10px;}
+.area-capture .area-section{margin:0;border:0;}
+.area-capture .capture-footer{margin-top:8px;}
+@media(max-width:768px){.area-copy-toolbar{align-items:flex-start;flex-direction:column}.area-capture{overflow-x:auto}.area-capture .productivity-hour-table{min-width:1100px;}}
