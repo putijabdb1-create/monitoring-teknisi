@@ -322,12 +322,12 @@
     </div><!-- /monitoringView -->
 
     <section id="performanceView" class="v5-view v5-report-view">
-      <div class="report-heading"><div><h2>Performansi Harian</h2><p>Ringkasan WO berdasarkan tanggal dan filter aktif.</p></div><div class="report-actions"><button class="btn btn-outline-primary btn-sm" onclick="exportV5Report('performance')"><i class="bi bi-file-earmark-spreadsheet"></i> Export CSV</button><button class="btn btn-primary btn-sm" onclick="printV5Report()"><i class="bi bi-printer"></i> Cetak</button></div></div>
+      <div class="report-heading"><div><h2>Performansi Harian</h2><p>Ringkasan WO berdasarkan tanggal dan filter aktif.</p></div><div class="report-actions"><button class="btn btn-success btn-sm" onclick="copyV5ReportImage('performance')"><i class="bi bi-clipboard-image"></i> Copy Gambar</button><button class="btn btn-outline-primary btn-sm" onclick="exportV5Report('performance')"><i class="bi bi-file-earmark-spreadsheet"></i> CSV</button></div></div>
       <div id="performanceReport" class="report-content"></div>
     </section>
 
     <section id="productivityView" class="v5-view v5-report-view">
-      <div class="report-heading"><div><h2>Produktivitas Teknisi</h2><p>Rekap WO, penyelesaian, konfigurasi, dan kendala per teknisi.</p></div><div class="report-actions"><button class="btn btn-outline-primary btn-sm" onclick="exportV5Report('productivity')"><i class="bi bi-file-earmark-spreadsheet"></i> Export CSV</button><button class="btn btn-primary btn-sm" onclick="printV5Report()"><i class="bi bi-printer"></i> Cetak</button></div></div>
+      <div class="report-heading"><div><h2>Produktivitas Teknisi</h2><p>Rekap WO, penyelesaian, konfigurasi, dan kendala per teknisi.</p></div><div class="report-actions"><button class="btn btn-outline-primary btn-sm" onclick="exportV5Report('productivity')"><i class="bi bi-file-earmark-spreadsheet"></i> CSV</button></div></div>
       <div id="productivityReport" class="report-content"></div>
     </section>
 
@@ -336,6 +336,7 @@
 
 <!-- Bootstrap -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
 <!-- Leaflet -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
