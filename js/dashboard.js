@@ -515,32 +515,138 @@
   window.copyV5ReportImage = type => captureReport(type, 'copy').catch(error => { console.error(error); alert('Gagal menyalin gambar: ' + error.message); });
   window.downloadV5ReportImage = type => captureReport(type, 'download').catch(error => { console.error(error); alert('Gagal membuat PNG: ' + error.message); });
 
-  window.exportV5Report = function (type) {
-    const data = rows();
-    let output;
-    if (type === 'productivity') {
-      output = [['AREA', 'Teknisi', 'Work Zone', 'Jumlah Teknisi', 'Total WO', 'Jam 11 PS', 'Jam 11 Estimasi', 'Jam 11 Kendala', 'Jam 14 PS', 'Jam 14 Estimasi', 'Jam 14 Kendala', 'Jam 16 PS', 'Jam 16 Estimasi', 'Jam 16 Kendala', 'Jam 18 PS', 'Jam 18 Estimasi', 'Jam 18 Kendala', 'Jam 20 PS', 'Jam 20 Estimasi', 'Jam 20 Kendala', 'Total PS', 'Total Estimasi', 'Total Kendala', 'Sisa Order', 'Belum Order', 'PROD']];
-      makeTechRecords(data).forEach(record => output.push([
-        record.area, record.name, record.zone, record.technicianCount, record.total,
-        ...HOUR_BUCKETS.flatMap(hour => [record.hours[hour].ps, record.hours[hour].estimasi, record.hours[hour].kendala]),
-        record.ps, record.estimasi, record.kendala, record.sisa, record.belum, record.prod.toFixed(2)
-      ]));
-    } else {
-      output = [['STO', 'Layanan', 'PS HI ALL NS', 'Estimasi PS NS', 'PS ODS NS', 'RE Kemarin NS', 'RE HI NS', 'Total WO NS', 'Kendala NS', 'Sisa WO NS', '% PS ODS', '% PS/RE']];
-      const nsData = data.filter(isNS);
-      STO_ORDER.filter(sto => sto !== 'LAINNYA').forEach(sto => {
-        const m = performanceMetrics(nsData.filter(row => getSto(row) === sto));
-        output.push([sto, 'NS', m.psAll, m.estimasi, m.psODS, m.reKemarin, m.reHi, m.totalWO, m.kendala, m.sisaWO, `${m.pctPsODS.toFixed(2)}%`, `${m.pctPsRE.toFixed(2)}%`]);
+  function loadSheetJS() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (window.__v5SheetJsPromise) return window.__v5SheetJsPromise;
+    window.__v5SheetJsPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      script.onload = () => window.XLSX ? resolve(window.XLSX) : reject(new Error('Library Excel tidak berhasil dimuat.'));
+      script.onerror = () => reject(new Error('Gagal memuat library Excel. Periksa koneksi internet.'));
+      document.head.appendChild(script);
+    });
+    return window.__v5SheetJsPromise;
+  }
+
+  function exportPerformanceExcel(XLSX) {
+    const nsData = rows().filter(isNS);
+    const workbook = XLSX.utils.book_new();
+    const areaRows = AREA_ORDER.map(area => {
+      const m = areaMetrics(nsData, area);
+      return {
+        AREA: area,
+        'Target PS': m.target,
+        'PS HI ALL NS': m.psAll,
+        'Estimasi PS NS': m.estimasi,
+        'RE HI NS': m.reHi,
+        'RE Kemarin NS': m.reKemarin,
+        'Total WO NS': m.totalWO,
+        'PS ODS NS': m.psODS,
+        'Kendala NS': m.kendala,
+        'Sisa WO NS': m.sisaWO,
+        '% PS ODS': m.pctPsODS / 100,
+        '% PS/RE': m.pctPsRE / 100,
+        'Estimasi PS/RE': m.estimatedPsRE / 100,
+        'Pencapaian Target': m.achievement / 100,
+        'DEV': m.dev,
+        'Jumlah Teknisi': m.technicians,
+        'PROD TEKNISI': m.productivity
+      };
+    });
+    const stoRows = STO_ORDER.filter(sto => sto !== 'LAINNYA').map(sto => {
+      const m = performanceMetrics(nsData.filter(row => getSto(row) === sto));
+      return {
+        STO: sto,
+        AREA: (STO_AREAS[sto] || '').replace('AREA ', 'AREA '),
+        LAYANAN: 'NS',
+        'PS HI ALL NS': m.psAll,
+        'Estimasi PS NS': m.estimasi,
+        'PS ODS NS': m.psODS,
+        'RE Kemarin NS': m.reKemarin,
+        'RE HI NS': m.reHi,
+        'Total WO NS': m.totalWO,
+        'Kendala NS': m.kendala,
+        'Sisa WO NS': m.sisaWO,
+        '% PS ODS': m.pctPsODS / 100,
+        '% PS/RE': m.pctPsRE / 100,
+        'Estimasi PS/RE': m.estimatedPsRE / 100
+      };
+    });
+    const detailRows = nsData.map(row => ({
+      Tanggal: row.tanggal || row.date || reportDate(),
+      WO: row.wo || '',
+      LAYANAN: row.layanan || '',
+      STO: getSto(row),
+      AREA: STO_AREAS[getSto(row)] || 'TIDAK TERPETAKAN',
+      'Work Zone': row.workzone || '',
+      Teknisi: row.teknisi || '',
+      'RE Status': getREStatus(row),
+      'Status Monitoring AF': mainStatus(row),
+      'Jam Update AU': row.jam || '',
+      'Status Progres AV': getProgress(row),
+      MANJA: row.manja || '',
+      Keterangan: row.keterangan || ''
+    }));
+
+    const wsArea = XLSX.utils.json_to_sheet(areaRows);
+    const wsSto = XLSX.utils.json_to_sheet(stoRows);
+    const wsDetail = XLSX.utils.json_to_sheet(detailRows);
+    wsArea['!cols'] = [
+      { wch: 24 }, { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 16 },
+      { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
+      { wch: 16 }, { wch: 16 }, { wch: 10 }, { wch: 14 }, { wch: 14 }
+    ];
+    wsSto['!cols'] = Array.from({ length: 14 }, () => ({ wch: 16 }));
+    wsDetail['!cols'] = [
+      { wch: 14 }, { wch: 18 }, { wch: 12 }, { wch: 10 }, { wch: 22 }, { wch: 22 },
+      { wch: 28 }, { wch: 16 }, { wch: 22 }, { wch: 14 }, { wch: 20 }, { wch: 28 }, { wch: 32 }
+    ];
+    // Format kolom rasio sebagai persen pada Excel.
+    [wsArea, wsSto].forEach((ws, index) => {
+      Object.keys(ws).forEach(address => {
+        if (address[0] === '!') return;
+        const cell = ws[address];
+        const isPercentColumn = index === 0 ? /^(K|L|M|N)\d+$/.test(address) : /^(L|M|N)\d+$/.test(address);
+        if (cell && typeof cell.v === 'number' && isPercentColumn) cell.z = '0.0%';
       });
-      const m = performanceMetrics(nsData);
-      output.push(['TOTAL', 'NS', m.psAll, m.estimasi, m.psODS, m.reKemarin, m.reHi, m.totalWO, m.kendala, m.sisaWO, `${m.pctPsODS.toFixed(2)}%`, `${m.pctPsRE.toFixed(2)}%`]);
+    });
+    wsArea['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, areaRows.length), c: 16 } }) };
+    wsSto['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, stoRows.length), c: 13 } }) };
+    wsDetail['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, detailRows.length), c: 12 } }) };
+    wsArea['!freeze'] = { xSplit: 1, ySplit: 1, topLeftCell: 'B2', activePane: 'bottomRight', state: 'frozen' };
+    wsSto['!freeze'] = { xSplit: 1, ySplit: 1, topLeftCell: 'B2', activePane: 'bottomRight', state: 'frozen' };
+    XLSX.utils.book_append_sheet(workbook, wsArea, 'Ringkasan Area');
+    XLSX.utils.book_append_sheet(workbook, wsSto, 'Rincian STO');
+    XLSX.utils.book_append_sheet(workbook, wsDetail, 'Data WO NS');
+    const date = ($('filterTanggal') && $('filterTanggal').value) || new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(workbook, `Performansi_Harian_NS_${date}.xlsx`);
+  }
+
+  window.exportV5Report = async function (type) {
+    if (type === 'performance') {
+      try {
+        const XLSX = await loadSheetJS();
+        exportPerformanceExcel(XLSX);
+      } catch (error) {
+        console.error(error);
+        alert('Gagal membuat Excel: ' + error.message);
+      }
+      return;
     }
+    // Produktivitas tetap menyediakan CSV seperti sebelumnya.
+    const data = rows();
+    const output = [['AREA', 'Teknisi', 'Work Zone', 'Jumlah Teknisi', 'Total WO', 'Jam 11 PS', 'Jam 11 Estimasi', 'Jam 11 Kendala', 'Jam 14 PS', 'Jam 14 Estimasi', 'Jam 14 Kendala', 'Jam 16 PS', 'Jam 16 Estimasi', 'Jam 16 Kendala', 'Jam 18 PS', 'Jam 18 Estimasi', 'Jam 18 Kendala', 'Jam 20 PS', 'Jam 20 Estimasi', 'Jam 20 Kendala', 'Total PS', 'Total Estimasi', 'Total Kendala', 'Sisa Order', 'Belum Order', 'PROD']];
+    makeTechRecords(data).forEach(record => output.push([
+      record.area, record.name, record.zone, record.technicianCount, record.total,
+      ...HOUR_BUCKETS.flatMap(hour => [record.hours[hour].ps, record.hours[hour].estimasi, record.hours[hour].kendala]),
+      record.ps, record.estimasi, record.kendala, record.sisa, record.belum, record.prod.toFixed(2)
+    ]));
     const csv = output.map(line => line.map(value => `"${String(value == null ? '' : value).replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `monitoring-v5-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
+    anchor.download = `monitoring-v5-productivity-${new Date().toISOString().slice(0, 10)}.csv`;
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
