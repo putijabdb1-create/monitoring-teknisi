@@ -99,6 +99,94 @@
     };
   }
 
+  const DETAIL_COLUMNS = ['A','B','C','D','F','G','I','O','Q','R','AC','AE','AF','AH'];
+  const DETAIL_LABELS = {
+    A: 'RE', B: 'TANGGAL ORDER', C: 'LAYANAN', D: 'DATE CREATED',
+    F: 'SC ORDER NUMBER', G: 'SERVICE NUMBER', I: 'CUSTOMER NAME',
+    O: 'ODP', Q: 'WORK ZONE', R: 'TEKNISI', AC: 'MANJA',
+    AE: 'TEKNISI', AF: 'STATUS', AH: 'TIKOR'
+  };
+
+  function detailValue(row, column) {
+    const fields = Array.isArray(row && row.detailFields) ? row.detailFields : [];
+    const found = fields.find(item => String(item.column || '').toUpperCase() === column);
+    if (found) return found.value == null ? '' : found.value;
+    // Fallback untuk properti yang sudah tersedia pada payload lama.
+    const fallback = { A: row.reStatus, B: row.tanggal, C: row.layanan, D: row.created, F: row.sc, G: row.serviceNumber, I: row.customerName, O: row.odp, Q: row.workzone, R: row.teknisi, AC: row.manja, AE: row.teknisi, AF: row.status, AH: row.tikor };
+    return fallback[column] == null ? '' : fallback[column];
+  }
+
+  function detailMatchesMetric(row, metric) {
+    const re = getREStatus(row);
+    const progress = getProgress(row);
+    if (metric === 'psAll') return progress === 'PS';
+    if (metric === 'estimasi') return progress === 'ESTIMASI PS';
+    if (metric === 'psODS') return re === 'RE HI' && progress === 'PS';
+    if (metric === 'reKemarin') return re === 'RE KEMARIN';
+    if (metric === 'reHi') return re === 'RE HI';
+    if (metric === 'totalWO') return re === 'RE HI' || re === 'RE KEMARIN';
+    if (metric === 'kendala') return progress === 'KENDALA';
+    if (metric === 'sisaWO') return (re === 'RE HI' || re === 'RE KEMARIN') && !['PS','ESTIMASI PS','KENDALA'].includes(progress);
+    return false;
+  }
+
+  function renderDrilldown(sto, metric) {
+    const metricLabels = { psAll:'PS HI ALL NS', estimasi:'ESTIMASI PS NS', psODS:'PS ODS NS', reKemarin:'RE KEMARIN NS', reHi:'RE HI NS', totalWO:'TOTAL WO NS', kendala:'KENDALA NS', sisaWO:'SISA WO NS' };
+    const data = rows().filter(row => isNS(row) && getSto(row) === sto && detailMatchesMetric(row, metric));
+    const panel = $('performanceDrilldown');
+    if (!panel) return;
+    const title = `${sto} — ${metricLabels[metric] || metric}`;
+    const head = DETAIL_COLUMNS.map(col => {
+      const sample = data.find(row => Array.isArray(row.detailFields) && row.detailFields.some(f => f.column === col));
+      const field = sample && sample.detailFields.find(f => f.column === col);
+      return `<th title="Kolom ${col}">${safe(field && field.header || DETAIL_LABELS[col] || col)}<small>${col}</small></th>`;
+    }).join('');
+    const body = data.map(row => `<tr>${DETAIL_COLUMNS.map(col => `<td>${safe(detailValue(row, col))}</td>`).join('')}</tr>`).join('');
+    panel.innerHTML = `<style>
+      .performance-drilldown{margin-top:14px;padding:14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
+      .drilldown-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+      .drilldown-head h3{font-size:15px;margin:0 0 4px;font-weight:700}
+      .drilldown-head small{color:#64748b}
+      .drilldown-actions{display:flex;gap:8px;flex-wrap:wrap}
+      .drilldown-table-wrap{overflow:auto;max-width:100%;border:1px solid #dbe2ea}
+      .drilldown-table{min-width:1500px;width:100%;font-size:11px}
+      .drilldown-table th{position:sticky;top:0;background:#eaf1f8;white-space:normal;min-width:105px}
+      .drilldown-table th small{display:block;color:#64748b;font-size:9px}
+      .drilldown-table td{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+      .metric-link:focus{outline:2px solid #2563eb;outline-offset:2px;border-radius:3px}
+    </style><div class="drilldown-head"><div><h3>Detail WO NS — ${safe(title)}</h3><small>${data.length} WO • Periode ${safe(reportDate())}</small></div><div class="drilldown-actions"><button type="button" class="btn btn-success btn-sm" id="btnDownloadDrilldownExcel"><i class="bi bi-file-earmark-excel"></i> Download Excel</button><button type="button" class="btn btn-outline-secondary btn-sm" id="btnCloseDrilldown">Tutup</button></div></div><div class="drilldown-table-wrap"><table class="report-table drilldown-table"><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="14">Tidak ada WO untuk kategori ini.</td></tr>`}</tbody></table></div>`;
+    panel.hidden = false;
+    panel.dataset.sto = sto;
+    panel.dataset.metric = metric;
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    $('btnCloseDrilldown').onclick = () => { panel.hidden = true; panel.innerHTML = ''; };
+    $('btnDownloadDrilldownExcel').onclick = () => exportDrilldownExcel(data, `${sto}_${metric}`);
+  }
+
+  async function exportDrilldownExcel(data, suffix) {
+    try {
+      const XLSX = await loadSheetJS();
+      const records = data.map(row => {
+        const out = {};
+        DETAIL_COLUMNS.forEach(col => {
+          const sample = Array.isArray(row.detailFields) ? row.detailFields.find(f => f.column === col) : null;
+          out[`${col} - ${sample && sample.header || DETAIL_LABELS[col] || col}`] = detailValue(row, col);
+        });
+        return out;
+      });
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(records);
+      ws['!cols'] = DETAIL_COLUMNS.map(() => ({ wch: 22 }));
+      if (records.length) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s:{r:0,c:0}, e:{r:records.length,c:DETAIL_COLUMNS.length-1} }) };
+      XLSX.utils.book_append_sheet(wb, ws, 'Detail WO NS');
+      const date = ($('filterTanggal') && $('filterTanggal').value) || new Date().toISOString().slice(0,10);
+      XLSX.writeFile(wb, `Detail_WO_NS_${suffix}_${date}.xlsx`);
+    } catch (error) {
+      console.error(error);
+      alert('Gagal mengunduh detail Excel: ' + error.message);
+    }
+  }
+
   function countAreaTechnicians(list) {
     const names = new Set();
     list.forEach(row => {
@@ -143,14 +231,14 @@
       const area = STO_AREAS[sto];
       return `<tr>
         <td class="sto-cell"><b>${safe(sto)}</b></td>
-        <td class="num-done">${m.psAll}</td>
-        <td class="num-estimate">${m.estimasi}</td>
-        <td>${m.psODS}</td>
-        <td>${m.reKemarin}</td>
-        <td>${m.reHi}</td>
-        <td><b>${m.totalWO}</b></td>
-        <td class="num-issue">${m.kendala}</td>
-        <td>${m.sisaWO}</td>
+        <td class="num-done"><button class="metric-link" style="border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 4px" data-sto="${sto}" data-metric="psAll">${m.psAll}</button></td>
+        <td class="num-estimate"><button class="metric-link" style="border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 4px" data-sto="${sto}" data-metric="estimasi">${m.estimasi}</button></td>
+        <td><button class="metric-link" style="border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 4px" data-sto="${sto}" data-metric="psODS">${m.psODS}</button></td>
+        <td><button class="metric-link" style="border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 4px" data-sto="${sto}" data-metric="reKemarin">${m.reKemarin}</button></td>
+        <td><button class="metric-link" style="border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 4px" data-sto="${sto}" data-metric="reHi">${m.reHi}</button></td>
+        <td><b><button class="metric-link" style="border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 4px" data-sto="${sto}" data-metric="totalWO">${m.totalWO}</button></b></td>
+        <td class="num-issue"><button class="metric-link" style="border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 4px" data-sto="${sto}" data-metric="kendala">${m.kendala}</button></td>
+        <td><button class="metric-link" style="border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 4px" data-sto="${sto}" data-metric="sisaWO">${m.sisaWO}</button></td>
         <td>${fmtPct(m.pctPsODS)}</td>
         <td>${fmtPct(m.pctPsRE)}</td>
         <td>${safe(area.replace('AREA ', 'A'))}</td>
@@ -166,6 +254,8 @@
       </table></div>
       <p class="report-footnote">PS HI ALL = seluruh progres AV bernilai PS pada WO NS. Estimasi PS = progres AV bernilai ESTIMASI PS. PS ODS = progres PS pada RE HI. Total WO = RE Kemarin + RE HI. Sisa WO = Total WO − (PS HI ALL + Kendala + Estimasi PS).</p>
     </div>`;
+
+    const drilldownPanel = `<div id="performanceDrilldown" class="performance-drilldown" hidden></div>`;
 
     const areaCards = AREA_ORDER.map(area => {
       const m = areaMetrics(data, area);
@@ -214,9 +304,13 @@
       ${summary}
       <div class="performance-area-grid">${areaCards}</div>
       ${stoTable}
+      ${drilldownPanel}
       ${note}
       <div class="capture-footer">Sumber: Spreadsheet operasional • LAYANAN NS • RE kolom A • STATUS progres AV • Periode ${safe(reportDate())}</div>
     </div>`;
+    target.querySelectorAll('.metric-link').forEach(button => {
+      button.addEventListener('click', () => renderDrilldown(button.dataset.sto, button.dataset.metric));
+    });
   }
 
   // ------------------------------------------------------------
@@ -572,21 +666,14 @@
         'Estimasi PS/RE': m.estimatedPsRE / 100
       };
     });
-    const detailRows = nsData.map(row => ({
-      Tanggal: row.tanggal || row.date || reportDate(),
-      WO: row.wo || '',
-      LAYANAN: row.layanan || '',
-      STO: getSto(row),
-      AREA: STO_AREAS[getSto(row)] || 'TIDAK TERPETAKAN',
-      'Work Zone': row.workzone || '',
-      Teknisi: row.teknisi || '',
-      'RE Status': getREStatus(row),
-      'Status Monitoring AF': mainStatus(row),
-      'Jam Update AU': row.jam || '',
-      'Status Progres AV': getProgress(row),
-      MANJA: row.manja || '',
-      Keterangan: row.keterangan || ''
-    }));
+    const detailRows = nsData.map(row => {
+      const out = {};
+      DETAIL_COLUMNS.forEach(col => {
+        const field = Array.isArray(row.detailFields) ? row.detailFields.find(item => item.column === col) : null;
+        out[`${col} - ${field && field.header || DETAIL_LABELS[col] || col}`] = detailValue(row, col);
+      });
+      return out;
+    });
 
     const wsArea = XLSX.utils.json_to_sheet(areaRows);
     const wsSto = XLSX.utils.json_to_sheet(stoRows);
@@ -597,10 +684,7 @@
       { wch: 16 }, { wch: 16 }, { wch: 10 }, { wch: 14 }, { wch: 14 }
     ];
     wsSto['!cols'] = Array.from({ length: 14 }, () => ({ wch: 16 }));
-    wsDetail['!cols'] = [
-      { wch: 14 }, { wch: 18 }, { wch: 12 }, { wch: 10 }, { wch: 22 }, { wch: 22 },
-      { wch: 28 }, { wch: 16 }, { wch: 22 }, { wch: 14 }, { wch: 20 }, { wch: 28 }, { wch: 32 }
-    ];
+    wsDetail['!cols'] = DETAIL_COLUMNS.map(() => ({ wch: 24 }));
     // Format kolom rasio sebagai persen pada Excel.
     [wsArea, wsSto].forEach((ws, index) => {
       Object.keys(ws).forEach(address => {
@@ -612,7 +696,7 @@
     });
     wsArea['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, areaRows.length), c: 16 } }) };
     wsSto['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, stoRows.length), c: 13 } }) };
-    wsDetail['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, detailRows.length), c: 12 } }) };
+    wsDetail['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, detailRows.length), c: 13 } }) };
     wsArea['!freeze'] = { xSplit: 1, ySplit: 1, topLeftCell: 'B2', activePane: 'bottomRight', state: 'frozen' };
     wsSto['!freeze'] = { xSplit: 1, ySplit: 1, topLeftCell: 'B2', activePane: 'bottomRight', state: 'frozen' };
     XLSX.utils.book_append_sheet(workbook, wsArea, 'Ringkasan Area');
