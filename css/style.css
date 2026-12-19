@@ -1,6 +1,6 @@
 /* =======================================================
    PT PUTRA TIMUR JAYA
-   MONITORING TEKNISI V3
+   MONITORING TEKNISI V5
 ======================================================= */
 
 *{
@@ -829,3 +829,37 @@ ACTIVE FILTER
 .area-capture .area-section{margin:0;border:0;}
 .area-capture .capture-footer{margin-top:8px;}
 @media(max-width:768px){.area-copy-toolbar{align-items:flex-start;flex-direction:column}.area-capture{overflow-x:auto}.area-capture .productivity-hour-table{min-width:1100px;}}
+
+/* =========================================================
+   V5.2 - PERFORMANSI HARIAN KHUSUS LAYANAN NS
+   ========================================================= */
+.performance-ns-kpis{grid-template-columns:repeat(6,minmax(125px,1fr));}
+.performance-ns-panel{margin-top:12px;}
+.report-performance-ns-table{min-width:1120px;}
+.report-performance-ns-table th{text-align:center;vertical-align:middle;}
+.report-performance-ns-table td{text-align:center;}
+.report-performance-ns-table td:first-child{text-align:left;}
+.report-performance-ns-table .num-done{color:#087443;font-weight:900;background:#e8f7ef;}
+.report-performance-ns-table .num-estimate{color:#9a6500;font-weight:900;background:#fff5d6;}
+.report-performance-ns-table .num-issue{color:#b42318;font-weight:900;background:#fff0ed;}
+.performance-area-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0;}
+.performance-area-card{border-top:4px solid #1761a8;}
+.performance-area-card:nth-child(2){border-top-color:#0f8b68;}
+.performance-area-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;}
+.performance-area-head h3{margin:0!important;font-size:15px!important;color:#123b65!important;font-weight:900!important;}
+.performance-area-head span{background:#eaf2fb;color:#174e86;padding:5px 9px;border-radius:5px;font-size:10px;font-weight:800;}
+.performance-area-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+.performance-area-kpis>div{background:#f5f8fc;border:1px solid #e0e8f1;border-radius:6px;padding:9px;min-width:0;}
+.performance-area-kpis small{display:block;color:#64748b;font-size:9px;font-weight:800;letter-spacing:.25px;}
+.performance-area-kpis strong{display:block;color:#142f4d;font-size:20px;line-height:1.25;margin-top:4px;font-weight:900;}
+.performance-area-kpis em{display:block;color:#64748b;font-size:9px;font-style:normal;margin-top:3px;}
+.performance-area-kpis .positive{color:#087443;}
+.performance-area-kpis .negative{color:#c0392b;}
+.performance-progress{margin-top:12px;}
+.performance-progress>div:first-child{display:flex;justify-content:space-between;font-size:10px;color:#475569;margin-bottom:5px;}
+.performance-progress .target-track{height:9px;background:#e6edf5;border-radius:20px;overflow:hidden;}
+.performance-progress .target-track span{display:block;height:100%;background:linear-gradient(90deg,#1761a8,#22a06b);border-radius:20px;}
+.performance-area-foot{border-top:1px solid #e2e8f0;margin-top:10px;padding-top:8px;color:#475569;font-size:10px;line-height:1.6;}
+.performance-source-note{margin-top:12px;font-size:10px;line-height:1.6;}
+@media(max-width:1050px){.performance-ns-kpis{grid-template-columns:repeat(3,minmax(110px,1fr));}.performance-area-grid{grid-template-columns:1fr;}}
+@media(max-width:600px){.performance-area-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}.performance-ns-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}}
