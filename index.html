@@ -43,7 +43,7 @@
 
                 <h3>PT PUTRA TIMUR JAYA</h3>
 
-                <small>Monitoring Teknisi V3</small>
+                <small>Monitoring Teknisi V5 • Operational Intelligence</small>
 
             </div>
 
@@ -245,6 +245,15 @@
 
 <div id="activeFilter" class="active-filter"></div>
 
+    <!-- NAVIGASI DASHBOARD V5 -->
+    <nav class="v5-tabs">
+      <button class="v5-tab active" data-view="monitoringView"><i class="bi bi-map"></i> Monitoring Live</button>
+      <button class="v5-tab" data-view="performanceView"><i class="bi bi-speedometer2"></i> Performansi Harian</button>
+      <button class="v5-tab" data-view="productivityView"><i class="bi bi-people"></i> Produktivitas Teknisi</button>
+      <span class="v5-note">Data bersumber dari Apps Script & spreadsheet operasional yang sama</span>
+    </nav>
+
+    <div id="monitoringView" class="v5-view active">
     <!-- ================= 3 PANEL ================= -->
 
     <section class="workspace">
@@ -310,6 +319,18 @@
 
     </section>
 
+    </div><!-- /monitoringView -->
+
+    <section id="performanceView" class="v5-view v5-report-view">
+      <div class="report-heading"><div><h2>Performansi Harian</h2><p>Ringkasan WO berdasarkan tanggal dan filter aktif.</p></div><div class="report-actions"><button class="btn btn-outline-primary btn-sm" onclick="exportV5Report('performance')"><i class="bi bi-file-earmark-spreadsheet"></i> Export CSV</button><button class="btn btn-primary btn-sm" onclick="printV5Report()"><i class="bi bi-printer"></i> Cetak</button></div></div>
+      <div id="performanceReport" class="report-content"></div>
+    </section>
+
+    <section id="productivityView" class="v5-view v5-report-view">
+      <div class="report-heading"><div><h2>Produktivitas Teknisi</h2><p>Rekap WO, penyelesaian, konfigurasi, dan kendala per teknisi.</p></div><div class="report-actions"><button class="btn btn-outline-primary btn-sm" onclick="exportV5Report('productivity')"><i class="bi bi-file-earmark-spreadsheet"></i> Export CSV</button><button class="btn btn-primary btn-sm" onclick="printV5Report()"><i class="bi bi-printer"></i> Cetak</button></div></div>
+      <div id="productivityReport" class="report-content"></div>
+    </section>
+
 </div>
 
 
@@ -328,6 +349,7 @@
 <script src="js/map.js"></script>
 
 <script src="js/ui.js"></script>
+<script src="js/dashboard.js"></script>
 
 </body>
 
