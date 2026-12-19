@@ -132,33 +132,67 @@
 
   function renderDrilldown(sto, metric) {
     const metricLabels = { psAll:'PS HI ALL NS', estimasi:'ESTIMASI PS NS', psODS:'PS ODS NS', reKemarin:'RE KEMARIN NS', reHi:'RE HI NS', totalWO:'TOTAL WO NS', kendala:'KENDALA NS', sisaWO:'SISA WO NS' };
-    const data = rows().filter(row => isNS(row) && getSto(row) === sto && detailMatchesMetric(row, metric));
+    const data = rows().filter(row => isNS(row) && (sto === 'ALL' || getSto(row) === sto) && detailMatchesMetric(row, metric));
     const panel = $('performanceDrilldown');
     if (!panel) return;
-    const title = `${sto} — ${metricLabels[metric] || metric}`;
+    const title = `${sto === 'ALL' ? 'SEMUA STO' : sto} — ${metricLabels[metric] || metric}`;
     const head = DETAIL_COLUMNS.map(col => {
       const sample = data.find(row => Array.isArray(row.detailFields) && row.detailFields.some(f => f.column === col));
       const field = sample && sample.detailFields.find(f => f.column === col);
-      return `<th title="Kolom ${col}">${safe(field && field.header || DETAIL_LABELS[col] || col)}<small>${col}</small></th>`;
+      // Tampilkan nama kolom saja; huruf kolom spreadsheet tidak ditampilkan di bawahnya.
+      return `<th title="Kolom sumber ${col}">${safe(field && field.header || DETAIL_LABELS[col] || col)}</th>`;
     }).join('');
-    const body = data.map(row => `<tr>${DETAIL_COLUMNS.map(col => `<td>${safe(detailValue(row, col))}</td>`).join('')}</tr>`).join('');
     panel.innerHTML = `<style>
       .performance-drilldown{margin-top:14px;padding:14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
       .drilldown-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
       .drilldown-head h3{font-size:15px;margin:0 0 4px;font-weight:700}
       .drilldown-head small{color:#64748b}
       .drilldown-actions{display:flex;gap:8px;flex-wrap:wrap}
+      .drilldown-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0}
+      .drilldown-controls label{font-size:12px;color:#475569;display:flex;align-items:center;gap:6px}
+      .drilldown-controls select,.drilldown-controls input{border:1px solid #cbd5e1;border-radius:5px;padding:5px 8px;background:#fff;font-size:12px;min-height:30px}
       .drilldown-table-wrap{overflow:auto;max-width:100%;border:1px solid #dbe2ea}
       .drilldown-table{min-width:1500px;width:100%;font-size:11px}
       .drilldown-table th{position:sticky;top:0;background:#eaf1f8;white-space:normal;min-width:105px}
-      .drilldown-table th small{display:block;color:#64748b;font-size:9px}
       .drilldown-table td{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+      .drilldown-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#475569}
+      .drilldown-pages{display:flex;gap:5px}
+      .drilldown-pages button{border:1px solid #cbd5e1;background:#fff;border-radius:5px;padding:5px 10px;font-size:12px}
+      .drilldown-pages button:disabled{opacity:.45;cursor:not-allowed}
       .metric-link:focus{outline:2px solid #2563eb;outline-offset:2px;border-radius:3px}
-    </style><div class="drilldown-head"><div><h3>Detail WO NS — ${safe(title)}</h3><small>${data.length} WO • Periode ${safe(reportDate())}</small></div><div class="drilldown-actions"><button type="button" class="btn btn-success btn-sm" id="btnDownloadDrilldownExcel"><i class="bi bi-file-earmark-excel"></i> Download Excel</button><button type="button" class="btn btn-outline-secondary btn-sm" id="btnCloseDrilldown">Tutup</button></div></div><div class="drilldown-table-wrap"><table class="report-table drilldown-table"><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="14">Tidak ada WO untuk kategori ini.</td></tr>`}</tbody></table></div>`;
+    </style>
+    <div class="drilldown-head"><div><h3>Detail WO NS — ${safe(title)}</h3><small><span id="drilldownTotal">${data.length}</span> WO • Periode ${safe(reportDate())}</small></div><div class="drilldown-actions"><button type="button" class="btn btn-success btn-sm" id="btnDownloadDrilldownExcel"><i class="bi bi-file-earmark-excel"></i> Download Excel</button><button type="button" class="btn btn-outline-secondary btn-sm" id="btnCloseDrilldown">Tutup</button></div></div>
+    <div class="drilldown-controls"><label>Show <select id="drilldownPageSize"><option value="10" selected>10</option><option value="25">25</option><option value="100">100</option><option value="all">Semua</option></select> entries</label><label>Search: <input type="search" id="drilldownSearch" placeholder="Cari WO / teknisi / status..."></label></div>
+    <div class="drilldown-table-wrap"><table class="report-table drilldown-table"><thead><tr>${head}</tr></thead><tbody id="drilldownBody"></tbody></table></div>
+    <div class="drilldown-pagination"><span id="drilldownInfo"></span><div class="drilldown-pages"><button type="button" id="drilldownPrev">Previous</button><button type="button" id="drilldownNext">Next</button></div></div>`;
     panel.hidden = false;
     panel.dataset.sto = sto;
     panel.dataset.metric = metric;
     panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    let page = 1;
+    const pageSizeEl = $('drilldownPageSize');
+    const searchEl = $('drilldownSearch');
+    const bodyEl = $('drilldownBody');
+    const renderPage = () => {
+      const query = norm(searchEl.value);
+      const filtered = query ? data.filter(row => DETAIL_COLUMNS.some(col => norm(detailValue(row, col)).includes(query))) : data;
+      const pageSize = pageSizeEl.value === 'all' ? Math.max(filtered.length, 1) : Number(pageSizeEl.value);
+      const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+      page = Math.min(page, pageCount);
+      const from = filtered.length ? (page - 1) * pageSize : 0;
+      const shown = filtered.slice(from, from + pageSize);
+      bodyEl.innerHTML = shown.map(row => `<tr>${DETAIL_COLUMNS.map(col => `<td title="${safe(detailValue(row, col))}">${safe(detailValue(row, col))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="14" style="text-align:center;padding:14px">Tidak ada data yang cocok.</td></tr>`;
+      $('drilldownTotal').textContent = filtered.length;
+      $('drilldownInfo').textContent = filtered.length ? `Showing ${from + 1} to ${Math.min(from + shown.length, filtered.length)} of ${filtered.length} entries` : 'Showing 0 to 0 of 0 entries';
+      $('drilldownPrev').disabled = page <= 1;
+      $('drilldownNext').disabled = page >= pageCount;
+    };
+    pageSizeEl.onchange = () => { page = 1; renderPage(); };
+    searchEl.oninput = () => { page = 1; renderPage(); };
+    $('drilldownPrev').onclick = () => { page--; renderPage(); };
+    $('drilldownNext').onclick = () => { page++; renderPage(); };
+    renderPage();
     $('btnCloseDrilldown').onclick = () => { panel.hidden = true; panel.innerHTML = ''; };
     $('btnDownloadDrilldownExcel').onclick = () => exportDrilldownExcel(data, `${sto}_${metric}`);
   }
@@ -250,7 +284,7 @@
       <div class="report-table-wrap"><table class="report-table report-performance-ns-table">
         <thead><tr><th>STO</th><th>PS HI ALL<br>NS</th><th>Estimasi PS<br>NS</th><th>PS ODS<br>NS</th><th>RE Kemarin<br>NS</th><th>RE HI<br>NS</th><th>Total WO<br>NS</th><th>Kendala<br>NS</th><th>Sisa WO<br>NS</th><th>% PS ODS</th><th>% PS/RE</th><th>Area</th></tr></thead>
         <tbody>${stoBody}</tbody>
-        <tfoot><tr><th>TOTAL NS</th><th>${total.psAll}</th><th>${total.estimasi}</th><th>${total.psODS}</th><th>${total.reKemarin}</th><th>${total.reHi}</th><th>${total.totalWO}</th><th>${total.kendala}</th><th>${total.sisaWO}</th><th>${fmtPct(total.pctPsODS)}</th><th>${fmtPct(total.pctPsRE)}</th><th>2 AREA</th></tr></tfoot>
+        <tfoot><tr><th>TOTAL NS</th><th>${total.psAll}</th><th>${total.estimasi}</th><th>${total.psODS}</th><th>${total.reKemarin}</th><th>${total.reHi}</th><th><button class="metric-link" style="border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:2px 4px" data-sto="ALL" data-metric="totalWO">${total.totalWO}</button></th><th>${total.kendala}</th><th>${total.sisaWO}</th><th>${fmtPct(total.pctPsODS)}</th><th>${fmtPct(total.pctPsRE)}</th><th>2 AREA</th></tr></tfoot>
       </table></div>
       <p class="report-footnote">PS HI ALL = seluruh progres AV bernilai PS pada WO NS. Estimasi PS = progres AV bernilai ESTIMASI PS. PS ODS = progres PS pada RE HI. Total WO = RE Kemarin + RE HI. Sisa WO = Total WO − (PS HI ALL + Kendala + Estimasi PS).</p>
     </div>`;
@@ -282,7 +316,7 @@
     const totalTech = AREA_ORDER.reduce((sumTech, area) => sumTech + areaMetrics(data, area).technicians, 0);
     const overallEstimatedRatio = pct(total.psAll + total.estimasi, total.reHi);
     const summary = `<div class="report-kpis performance-ns-kpis">
-      ${kpi('TOTAL WO NS', total.totalWO, `${total.reKemarin} RE Kemarin + ${total.reHi} RE HI`)}
+      <div class="report-kpi"><small>TOTAL WO NS</small><strong><button class="metric-link" style="border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0" data-sto="ALL" data-metric="totalWO">${total.totalWO}</button></strong><em>${total.reKemarin} RE Kemarin + ${total.reHi} RE HI</em></div>
       ${kpi('PS HI ALL NS', total.psAll, 'PS aktual')}
       ${kpi('ESTIMASI PS NS', total.estimasi, 'Tarik / Config / ACTCOMP')}
       ${kpi('PS/RE', fmtPct(total.pctPsRE), `${total.psAll} PS ÷ ${total.reHi} RE HI`)}
