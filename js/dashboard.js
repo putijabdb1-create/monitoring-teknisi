@@ -243,7 +243,10 @@
         const kendala = sum(list.map(x => x.hours[hour]), 'kendala');
         return `<td class="hour-ps">${ps}</td><td class="hour-estimate">${estimasi}</td><td class="hour-issue">${kendala}</td>`;
       }).join('');
-      return `<div class="sto-section area-section"><div class="sto-section-head"><b>${safe(area)}</b><span>${list.length} kelompok teknisi • ${totals.total} WO • ${totals.ps} PS</span></div><div class="report-table-wrap hourly-table-wrap"><table class="report-table productivity-hour-table"><thead><tr><th rowspan="2">Nama Teknisi</th><th rowspan="2">Sektor / Work Zone</th><th rowspan="2">JML<br>Teknisi</th><th rowspan="2">Order</th>${HOUR_BUCKETS.map(hour => `<th colspan="3">${hour}:00</th>`).join('')}<th colspan="6">TOTAL ORDER</th></tr><tr>${HOUR_BUCKETS.map(() => '<th>PS</th><th>Estimasi</th><th>Kendala</th>').join('')}<th>PS</th><th>Estimasi</th><th>Kendala</th><th>Sisa WO</th><th>Belum Order</th><th>PROD</th></tr></thead><tbody>${body}</tbody><tfoot><tr><th colspan="2">SUBTOTAL ${safe(area)}</th><th>${totals.tech}</th><th>${totals.total}</th>${hourTotals}<th>${totals.ps}</th><th>${totals.estimasi}</th><th>${totals.kendala}</th><th>${totals.sisa}</th><th>${totals.belum}</th><th>${totals.prod.toFixed(2).replace('.', ',')}</th></tr></tfoot></table></div></div>`;
+      const areaIndex = AREA_ORDER.indexOf(area) + 1;
+      const areaCapture = `productivityAreaCapture${areaIndex}`;
+      const areaTable = `<div class="sto-section area-section"><div class="sto-section-head"><b>${safe(area)}</b><span>${list.length} kelompok teknisi • ${totals.total} WO • ${totals.ps} PS</span></div><div class="report-table-wrap hourly-table-wrap"><table class="report-table productivity-hour-table"><thead><tr><th rowspan="2">Nama Teknisi</th><th rowspan="2">Sektor / Work Zone</th><th rowspan="2">JML<br>Teknisi</th><th rowspan="2">Order</th>${HOUR_BUCKETS.map(hour => `<th colspan="3">${hour}:00</th>`).join('')}<th colspan="6">TOTAL ORDER</th></tr><tr>${HOUR_BUCKETS.map(() => '<th>PS</th><th>Estimasi</th><th>Kendala</th>').join('')}<th>PS</th><th>Estimasi</th><th>Kendala</th><th>Sisa WO</th><th>Belum Order</th><th>PROD</th></tr></thead><tbody>${body}</tbody><tfoot><tr><th colspan="2">SUBTOTAL ${safe(area)}</th><th>${totals.tech}</th><th>${totals.total}</th>${hourTotals}<th>${totals.ps}</th><th>${totals.estimasi}</th><th>${totals.kendala}</th><th>${totals.sisa}</th><th>${totals.belum}</th><th>${totals.prod.toFixed(2).replace('.', ',')}</th></tr></tfoot></table></div></div>`;
+      return `<div class="area-report-block"><div class="area-copy-toolbar no-capture"><b>${safe(area)}</b><button type="button" class="btn btn-success btn-sm" onclick="copyV5AreaImage(${areaIndex})"><i class="bi bi-clipboard-image"></i> Copy Gambar ${safe(area)}</button></div><div class="area-capture" id="${areaCapture}">${reportHeader('PRODUKTIVITAS TEKNISI PER JAM', area)}${areaTable}<div class="capture-footer">PT PUTRA TIMUR JAYA • ${safe(area)} • Periode ${safe(reportDate())} • Sumber jam AU dan status progres AV</div></div></div>`;
     }).join('');
 
     const note = `<div class="report-data-note compact-note"><b>Pembagian area:</b> AREA 1 = CMI + NJG; AREA 2 = BTJ + CLL + GNH. Nama teknisi yang sama pada beberapa STO dalam satu area digabung menjadi satu baris; jumlah WO dan progres dijumlahkan. <b>Sumber perhitungan:</b> Jam update AU (JAM), status progres AV (STATUS). <b>${jamFilled}/${data.length}</b> baris memiliki jam terbaca; <b>${progressFilled}/${data.length}</b> baris memiliki status progres. Baris tanpa jam tetap masuk total area tetapi tidak ke bucket jam. PROD = jumlah PS dibagi jumlah personel pada nama teknisi (dipisahkan tanda &). ${unmappedCount ? `<b>Perhatian:</b> ${unmappedCount} baris work zone tidak dikenali dan tidak dimasukkan ke dua area.` : ''}</div>`;
@@ -290,6 +293,31 @@
     setTimeout(() => URL.revokeObjectURL(url), 1500);
     if (action === 'copy') alert('Browser tidak mengizinkan salin gambar langsung. PNG sudah diunduh; silakan lampirkan ke WhatsApp.');
   }
+
+  async function copyNodeAsImage(node, successMessage) {
+    if (!node) throw new Error('Area laporan tidak ditemukan.');
+    if (typeof window.html2canvas !== 'function') throw new Error('Pustaka pembuat gambar belum termuat. Muat ulang halaman.');
+    const canvas = await window.html2canvas(node, {
+      backgroundColor: '#ffffff', scale: 2, useCORS: true, logging: false,
+      width: node.scrollWidth, height: node.scrollHeight,
+      windowWidth: Math.max(document.documentElement.clientWidth, node.scrollWidth),
+      ignoreElements: element => element.classList && element.classList.contains('no-capture')
+    });
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Gagal membuat gambar PNG.');
+    if (!navigator.clipboard || !window.ClipboardItem) throw new Error('Browser belum mengizinkan salin gambar. Buka melalui HTTPS dan gunakan Chrome/Edge terbaru.');
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    alert(successMessage + ' berhasil disalin. Buka WhatsApp Web lalu tekan Ctrl+V pada kolom chat.');
+  }
+
+  window.copyV5AreaImage = function(areaIndex) {
+    const node = $(`productivityAreaCapture${areaIndex}`);
+    const areaName = areaIndex === 1 ? 'AREA 1 — CMI-NJG' : 'AREA 2 — BTJ-CLL-GNH';
+    copyNodeAsImage(node, areaName).catch(error => {
+      console.error(error);
+      alert('Belum bisa menyalin gambar: ' + error.message);
+    });
+  };
 
   window.copyV5ReportImage = type => captureReport(type, 'copy').catch(error => { console.error(error); alert('Gagal menyalin gambar: ' + error.message); });
   window.downloadV5ReportImage = type => captureReport(type, 'download').catch(error => { console.error(error); alert('Gagal membuat PNG: ' + error.message); });
