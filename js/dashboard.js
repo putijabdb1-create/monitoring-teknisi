@@ -9,6 +9,11 @@
 
   const TARGETS = { CMI: 15, NJG: 8, BTJ: 10, CLL: 8, GNH: 2 };
   const STO_ORDER = ['CMI', 'NJG', 'BTJ', 'CLL', 'GNH', 'LAINNYA'];
+  const AREA_ORDER = ['AREA 1 — CMI-NJG', 'AREA 2 — BTJ-CLL-GNH'];
+  const AREA_STOS = {
+    'AREA 1 — CMI-NJG': ['CMI', 'NJG'],
+    'AREA 2 — BTJ-CLL-GNH': ['BTJ', 'CLL', 'GNH']
+  };
   const HOUR_BUCKETS = [11, 14, 16, 18, 20];
   const $ = id => document.getElementById(id);
   const safe = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -145,16 +150,29 @@
     return Math.max(1, value.split('&').map(x => x.trim()).filter(Boolean).length);
   }
 
+  function getAreaFromSto(sto) {
+    if (AREA_STOS[AREA_ORDER[0]].includes(sto)) return AREA_ORDER[0];
+    if (AREA_STOS[AREA_ORDER[1]].includes(sto)) return AREA_ORDER[1];
+    return 'TIDAK TERPETAKAN';
+  }
+
   function makeTechRecords(data) {
-    const groups = groupBy(data, row => `${String(row.teknisi || 'TANPA NAMA').trim()}|||${String(row.workzone || '').trim()}`);
+    // Satukan teknisi berdasarkan NAMA + AREA, bukan per workzone/STO.
+    // Contoh: ZAKI di CMI dan NJG menjadi satu baris di AREA 1.
+    const eligible = data.filter(row => getAreaFromSto(getSto(row)) !== 'TIDAK TERPETAKAN');
+    const groups = groupBy(eligible, row => `${String(row.teknisi || 'TANPA NAMA').trim()}|||${getAreaFromSto(getSto(row))}`);
     return Object.entries(groups).map(([key, items]) => {
       const parts = key.split('|||');
       const name = parts[0] || 'TANPA NAMA';
-      const zone = parts.slice(1).join('|||');
+      const area = parts.slice(1).join('|||');
+      const zones = [...new Set(items.map(row => String(row.workzone || '').trim()).filter(Boolean))];
+      const stos = [...new Set(items.map(row => getSto(row)).filter(sto => sto !== 'LAINNYA'))];
+      const zone = zones.join(' / ') || stos.join(' + ') || area;
       const record = {
         name,
         zone,
-        sto: getSto(items[0]),
+        area,
+        sto: area,
         technicianCount: technicianCount(name),
         total: items.length,
         ps: 0,
@@ -189,13 +207,14 @@
       });
       record.prod = record.ps / record.technicianCount;
       return record;
-    }).sort((a, b) => STO_ORDER.indexOf(a.sto) - STO_ORDER.indexOf(b.sto) || a.zone.localeCompare(b.zone) || a.name.localeCompare(b.name));
+    }).sort((a, b) => AREA_ORDER.indexOf(a.area) - AREA_ORDER.indexOf(b.area) || a.name.localeCompare(b.name));
   }
 
   function renderProductivity() {
     const data = rows();
     const records = makeTechRecords(data);
-    const bySto = groupBy(records, record => record.sto);
+    const byArea = groupBy(records, record => record.area);
+    const unmappedCount = count(data, row => getAreaFromSto(getSto(row)) === 'TIDAK TERPETAKAN');
     const allPs = sum(records, 'ps');
     const allEstimate = sum(records, 'estimasi');
     const allKendala = sum(records, 'kendala');
@@ -203,15 +222,15 @@
     const allBelum = sum(records, 'belum');
     const progressFilled = count(data, row => String(row.statusProgres || '').trim() !== '');
     const jamFilled = count(data, row => getHour(row.jam) !== null);
-    const reportSections = STO_ORDER.map(sto => {
-      const list = bySto[sto] || [];
+    const reportSections = AREA_ORDER.map(area => {
+      const list = byArea[area] || [];
       if (!list.length) return '';
       const body = list.map(record => {
         const hourCells = HOUR_BUCKETS.map(hour => {
           const h = record.hours[hour];
           return `<td class="hour-ps">${h.ps}</td><td class="hour-estimate">${h.estimasi}</td><td class="hour-issue">${h.kendala}</td>`;
         }).join('');
-        return `<tr><td class="tech-name">${safe(record.name)}</td><td>${safe(record.zone || sto)}</td><td class="center-num">${record.technicianCount}</td><td>${record.total}</td>${hourCells}<td class="total-ps">${record.ps}</td><td class="total-estimate">${record.estimasi}</td><td class="total-issue">${record.kendala}</td><td class="total-left">${record.sisa}</td><td>${record.belum}</td><td class="prod-cell">${record.prod.toFixed(2).replace('.', ',')}</td></tr>`;
+        return `<tr><td class="tech-name">${safe(record.name)}</td><td>${safe(record.zone || area)}</td><td class="center-num">${record.technicianCount}</td><td>${record.total}</td>${hourCells}<td class="total-ps">${record.ps}</td><td class="total-estimate">${record.estimasi}</td><td class="total-issue">${record.kendala}</td><td class="total-left">${record.sisa}</td><td>${record.belum}</td><td class="prod-cell">${record.prod.toFixed(2).replace('.', ',')}</td></tr>`;
       }).join('');
       const totals = {
         tech: sum(list, 'technicianCount'), total: sum(list, 'total'), ps: sum(list, 'ps'),
@@ -224,10 +243,10 @@
         const kendala = sum(list.map(x => x.hours[hour]), 'kendala');
         return `<td class="hour-ps">${ps}</td><td class="hour-estimate">${estimasi}</td><td class="hour-issue">${kendala}</td>`;
       }).join('');
-      return `<div class="sto-section"><div class="sto-section-head"><b>STO ${safe(sto)}</b><span>${list.length} kelompok teknisi • ${totals.total} WO • ${totals.ps} PS</span></div><div class="report-table-wrap hourly-table-wrap"><table class="report-table productivity-hour-table"><thead><tr><th rowspan="2">Nama Teknisi</th><th rowspan="2">Sektor / Work Zone</th><th rowspan="2">JML<br>Teknisi</th><th rowspan="2">Order</th>${HOUR_BUCKETS.map(hour => `<th colspan="3">${hour}:00</th>`).join('')}<th colspan="6">TOTAL ORDER</th></tr><tr>${HOUR_BUCKETS.map(() => '<th>PS</th><th>Estimasi</th><th>Kendala</th>').join('')}<th>PS</th><th>Estimasi</th><th>Kendala</th><th>Sisa WO</th><th>Belum Order</th><th>PROD</th></tr></thead><tbody>${body}</tbody><tfoot><tr><th colspan="2">SUBTOTAL ${safe(sto)}</th><th>${totals.tech}</th><th>${totals.total}</th>${hourTotals}<th>${totals.ps}</th><th>${totals.estimasi}</th><th>${totals.kendala}</th><th>${totals.sisa}</th><th>${totals.belum}</th><th>${totals.prod.toFixed(2).replace('.', ',')}</th></tr></tfoot></table></div></div>`;
+      return `<div class="sto-section area-section"><div class="sto-section-head"><b>${safe(area)}</b><span>${list.length} kelompok teknisi • ${totals.total} WO • ${totals.ps} PS</span></div><div class="report-table-wrap hourly-table-wrap"><table class="report-table productivity-hour-table"><thead><tr><th rowspan="2">Nama Teknisi</th><th rowspan="2">Sektor / Work Zone</th><th rowspan="2">JML<br>Teknisi</th><th rowspan="2">Order</th>${HOUR_BUCKETS.map(hour => `<th colspan="3">${hour}:00</th>`).join('')}<th colspan="6">TOTAL ORDER</th></tr><tr>${HOUR_BUCKETS.map(() => '<th>PS</th><th>Estimasi</th><th>Kendala</th>').join('')}<th>PS</th><th>Estimasi</th><th>Kendala</th><th>Sisa WO</th><th>Belum Order</th><th>PROD</th></tr></thead><tbody>${body}</tbody><tfoot><tr><th colspan="2">SUBTOTAL ${safe(area)}</th><th>${totals.tech}</th><th>${totals.total}</th>${hourTotals}<th>${totals.ps}</th><th>${totals.estimasi}</th><th>${totals.kendala}</th><th>${totals.sisa}</th><th>${totals.belum}</th><th>${totals.prod.toFixed(2).replace('.', ',')}</th></tr></tfoot></table></div></div>`;
     }).join('');
 
-    const note = `<div class="report-data-note compact-note"><b>Sumber perhitungan:</b> Jam update dari AU (JAM), status progres dari AV (STATUS). Status AV dikelompokkan menjadi PS, ESTIMASI PS, KENDALA, SISA ORDER, dan BELUM ORDER. <b>${jamFilled}/${data.length}</b> baris memiliki jam yang terbaca; <b>${progressFilled}/${data.length}</b> baris memiliki status progres. Baris tanpa jam tetap dihitung pada total, tetapi tidak dimasukkan ke kelompok jam 11/14/16/18/20. PROD = jumlah PS dibagi jumlah nama teknisi yang dipisahkan tanda & pada kolom TEKNISI.</div>`;
+    const note = `<div class="report-data-note compact-note"><b>Pembagian area:</b> AREA 1 = CMI + NJG; AREA 2 = BTJ + CLL + GNH. Nama teknisi yang sama pada beberapa STO dalam satu area digabung menjadi satu baris; jumlah WO dan progres dijumlahkan. <b>Sumber perhitungan:</b> Jam update AU (JAM), status progres AV (STATUS). <b>${jamFilled}/${data.length}</b> baris memiliki jam terbaca; <b>${progressFilled}/${data.length}</b> baris memiliki status progres. Baris tanpa jam tetap masuk total area tetapi tidak ke bucket jam. PROD = jumlah PS dibagi jumlah personel pada nama teknisi (dipisahkan tanda &). ${unmappedCount ? `<b>Perhatian:</b> ${unmappedCount} baris work zone tidak dikenali dan tidak dimasukkan ke dua area.` : ''}</div>`;
 
     const target = $('productivityReport');
     if (target) {
@@ -279,9 +298,9 @@
     const data = rows();
     let output;
     if (type === 'productivity') {
-      output = [['STO', 'Teknisi', 'Work Zone', 'Jumlah Teknisi', 'Total WO', 'Jam 11 PS', 'Jam 11 Estimasi', 'Jam 11 Kendala', 'Jam 14 PS', 'Jam 14 Estimasi', 'Jam 14 Kendala', 'Jam 16 PS', 'Jam 16 Estimasi', 'Jam 16 Kendala', 'Jam 18 PS', 'Jam 18 Estimasi', 'Jam 18 Kendala', 'Jam 20 PS', 'Jam 20 Estimasi', 'Jam 20 Kendala', 'Total PS', 'Total Estimasi', 'Total Kendala', 'Sisa Order', 'Belum Order', 'PROD']];
+      output = [['AREA', 'Teknisi', 'Work Zone', 'Jumlah Teknisi', 'Total WO', 'Jam 11 PS', 'Jam 11 Estimasi', 'Jam 11 Kendala', 'Jam 14 PS', 'Jam 14 Estimasi', 'Jam 14 Kendala', 'Jam 16 PS', 'Jam 16 Estimasi', 'Jam 16 Kendala', 'Jam 18 PS', 'Jam 18 Estimasi', 'Jam 18 Kendala', 'Jam 20 PS', 'Jam 20 Estimasi', 'Jam 20 Kendala', 'Total PS', 'Total Estimasi', 'Total Kendala', 'Sisa Order', 'Belum Order', 'PROD']];
       makeTechRecords(data).forEach(record => output.push([
-        record.sto, record.name, record.zone, record.technicianCount, record.total,
+        record.area, record.name, record.zone, record.technicianCount, record.total,
         ...HOUR_BUCKETS.flatMap(hour => [record.hours[hour].ps, record.hours[hour].estimasi, record.hours[hour].kendala]),
         record.ps, record.estimasi, record.kendala, record.sisa, record.belum, record.prod.toFixed(2)
       ]));
