@@ -235,7 +235,7 @@
       const totals = {
         tech: sum(list, 'technicianCount'), total: sum(list, 'total'), ps: sum(list, 'ps'),
         estimasi: sum(list, 'estimasi'), kendala: sum(list, 'kendala'), sisa: sum(list, 'sisa'),
-        belum: sum(list, 'belum'), prod: sum(list, 'prod')
+        belum: sum(list, 'belum'), prod: (sum(list, 'ps') / Math.max(1, sum(list, 'technicianCount')))
       };
       const hourTotals = HOUR_BUCKETS.map(hour => {
         const ps = sum(list.map(x => x.hours[hour]), 'ps');
@@ -246,7 +246,7 @@
       const areaIndex = AREA_ORDER.indexOf(area) + 1;
       const areaCapture = `productivityAreaCapture${areaIndex}`;
       const areaTable = `<div class="sto-section area-section"><div class="sto-section-head"><b>${safe(area)}</b><span>${list.length} kelompok teknisi • ${totals.total} WO • ${totals.ps} PS</span></div><div class="report-table-wrap hourly-table-wrap"><table class="report-table productivity-hour-table"><thead><tr><th rowspan="2">Nama Teknisi</th><th rowspan="2">Sektor / Work Zone</th><th rowspan="2">JML<br>Teknisi</th><th rowspan="2">Order</th>${HOUR_BUCKETS.map(hour => `<th colspan="3">${hour}:00</th>`).join('')}<th colspan="6">TOTAL ORDER</th></tr><tr>${HOUR_BUCKETS.map(() => '<th>PS</th><th>Estimasi</th><th>Kendala</th>').join('')}<th>PS</th><th>Estimasi</th><th>Kendala</th><th>Sisa WO</th><th>Belum Order</th><th>PROD</th></tr></thead><tbody>${body}</tbody><tfoot><tr><th colspan="2">SUBTOTAL ${safe(area)}</th><th>${totals.tech}</th><th>${totals.total}</th>${hourTotals}<th>${totals.ps}</th><th>${totals.estimasi}</th><th>${totals.kendala}</th><th>${totals.sisa}</th><th>${totals.belum}</th><th>${totals.prod.toFixed(2).replace('.', ',')}</th></tr></tfoot></table></div></div>`;
-      return `<div class="area-report-block"><div class="area-copy-toolbar no-capture"><b>${safe(area)}</b><button type="button" class="btn btn-success btn-sm" onclick="copyV5AreaImage(${areaIndex})"><i class="bi bi-clipboard-image"></i> Copy Gambar ${safe(area)}</button></div><div class="area-capture" id="${areaCapture}">${reportHeader('PRODUKTIVITAS TEKNISI PER JAM', area)}${areaTable}<div class="capture-footer">PT PUTRA TIMUR JAYA • ${safe(area)} • Periode ${safe(reportDate())} • Sumber jam AU dan status progres AV</div></div></div>`;
+      return `<div class="area-report-block"><div class="area-copy-toolbar no-capture"><b>${safe(area)}</b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btn btn-outline-primary btn-sm" onclick="copyV5AreaText(${areaIndex})"><i class="bi bi-clipboard"></i> Copy Teks ${safe(area)}</button><button type="button" class="btn btn-success btn-sm" onclick="copyV5AreaImage(${areaIndex})"><i class="bi bi-clipboard-image"></i> Copy Gambar ${safe(area)}</button></div></div><div class="area-capture" id="${areaCapture}">${reportHeader('PRODUKTIVITAS TEKNISI PER JAM', area)}${areaTable}<div class="capture-footer">PT PUTRA TIMUR JAYA • ${safe(area)} • Periode ${safe(reportDate())} • Sumber jam AU dan status progres AV</div></div></div>`;
     }).join('');
 
     const note = `<div class="report-data-note compact-note"><b>Pembagian area:</b> AREA 1 = CMI + NJG; AREA 2 = BTJ + CLL + GNH. Nama teknisi yang sama pada beberapa STO dalam satu area digabung menjadi satu baris; jumlah WO dan progres dijumlahkan. <b>Sumber perhitungan:</b> Jam update AU (JAM), status progres AV (STATUS). <b>${jamFilled}/${data.length}</b> baris memiliki jam terbaca; <b>${progressFilled}/${data.length}</b> baris memiliki status progres. Baris tanpa jam tetap masuk total area tetapi tidak ke bucket jam. PROD = jumlah PS dibagi jumlah personel pada nama teknisi (dipisahkan tanda &). ${unmappedCount ? `<b>Perhatian:</b> ${unmappedCount} baris work zone tidak dikenali dan tidak dimasukkan ke dua area.` : ''}</div>`;
@@ -309,6 +309,86 @@
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
     alert(successMessage + ' berhasil disalin. Buka WhatsApp Web lalu tekan Ctrl+V pada kolom chat.');
   }
+
+  function formatDateId(value) {
+    const raw = String(value || '').trim();
+    let date;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) date = new Date(`${raw}T00:00:00`);
+    else date = new Date();
+    if (Number.isNaN(date.getTime())) date = new Date();
+    return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+  }
+
+  function areaTextRows(area) {
+    return rows().filter(row => getAreaFromSto(getSto(row)) === area);
+  }
+
+  function textCategory(row) {
+    const status = mainStatus(row);
+    const category = mainCategory(row);
+    if (['ACTCOMP', 'COMPLETED', 'CONFIG', 'TARIK DC', 'SUDAH TARIK'].includes(category)) return 'KONFIG';
+    if (['OGP', 'BLANK', 'CP RNA'].includes(category) || status === 'CEKLOK') return 'CEKLOK';
+    return 'KENDALA';
+  }
+
+  function serviceLabel(row) {
+    return String(row.layanan || row.service || row.productName || '').trim() || '-';
+  }
+
+  function textLine(row, category) {
+    const wo = String(row.wo || '').trim() || '-';
+    const service = serviceLabel(row);
+    const status = mainStatus(row);
+    const tech = String(row.teknisi || '').trim() || 'TANPA NAMA';
+    if (category === 'KENDALA') {
+      const reason = String(row.manja || row.keterangan || status || 'KENDALA').trim();
+      return `${wo}  ${service}  ${reason}  ${tech}`;
+    }
+    return `${wo}  ${service}  ${status}  ${tech}`;
+  }
+
+  function buildAreaText(area) {
+    const areaRows = areaTextRows(area);
+    const sections = [
+      { key: 'KONFIG', title: 'KONFIG/TARIK DC/PS' },
+      { key: 'CEKLOK', title: 'CEKLOK/MANJA' },
+      { key: 'KENDALA', title: 'KENDALA' }
+    ];
+    const lines = [area === AREA_ORDER[0] ? 'STO CMI-NJG' : 'STO BTJ-CLL-GNH', formatDateId(reportDate()), ''];
+    sections.forEach(section => {
+      lines.push(section.title, '================');
+      const matches = areaRows.filter(row => textCategory(row) === section.key);
+      if (!matches.length) lines.push('Tidak ada data');
+      else matches.forEach(row => lines.push(textLine(row, section.key)));
+      lines.push('');
+    });
+    lines.push('======================================');
+    return lines.join('\n');
+  }
+
+  window.copyV5AreaText = async function(areaIndex) {
+    const area = areaIndex === 1 ? AREA_ORDER[0] : AREA_ORDER[1];
+    const text = buildAreaText(area);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const box = document.createElement('textarea');
+        box.value = text;
+        box.style.position = 'fixed';
+        box.style.opacity = '0';
+        document.body.appendChild(box);
+        box.select();
+        const ok = document.execCommand('copy');
+        box.remove();
+        if (!ok) throw new Error('Browser tidak mengizinkan penyalinan teks.');
+      }
+      alert(`Teks laporan ${area} berhasil disalin. Silakan paste ke WhatsApp.`);
+    } catch (error) {
+      console.error(error);
+      alert('Gagal menyalin teks: ' + error.message);
+    }
+  };
 
   window.copyV5AreaImage = function(areaIndex) {
     const node = $(`productivityAreaCapture${areaIndex}`);
