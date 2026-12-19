@@ -14,6 +14,8 @@
     'AREA 1 — CMI-NJG': ['CMI', 'NJG'],
     'AREA 2 — BTJ-CLL-GNH': ['BTJ', 'CLL', 'GNH']
   };
+  // Target AREA mengikuti sheet DASH B pada file laporan operasional: 24 + 19 = 43.
+  const AREA_TARGETS = { 'AREA 1 — CMI-NJG': 24, 'AREA 2 — BTJ-CLL-GNH': 19 };
   const HOUR_BUCKETS = [11, 14, 16, 18, 20];
   const $ = id => document.getElementById(id);
   const safe = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -63,47 +65,158 @@
   }
 
   // ------------------------------------------------------------
-  // PERFORMANSI HARIAN
-  // Menggunakan STATUS AF untuk monitoring. Field RE/NS/ODS tidak
-  // diisi dari asumsi karena belum tersedia dalam payload backend.
+  // PERFORMANSI HARIAN - KHUSUS LAYANAN NS
+  // Rumus mengikuti sheet DASH B pada file laporan operasional.
+  // RE KEMARIN / RE HI dibaca dari kolom A (field reStatus dari backend).
+  // Status progres AV: PS, ESTIMASI PS, KENDALA.
   // ------------------------------------------------------------
-  function renderPerformance() {
-    const data = rows();
-    const completed = count(data, isDone);
-    const config = count(data, isConfig);
-    const ogp = count(data, isOgp);
-    const kendala = count(data, isBad);
-    const blank = count(data, isBlank);
-    const remaining = count(data, isLeft);
-    const totalTarget = Object.values(TARGETS).reduce((a, b) => a + b, 0);
+  const norm = value => String(value == null ? '' : value).trim().toUpperCase().replace(/\s+/g, ' ');
+  const isNS = row => norm(row && row.layanan) === 'NS';
+  const getREStatus = row => norm(row && (row.reStatus || row.re || row.statusRE));
+  const getProgress = row => norm(row && row.statusProgres);
+  const isPSProgress = row => getProgress(row) === 'PS';
+  const isEstimateProgress = row => getProgress(row) === 'ESTIMASI PS';
+  const isKendalaProgress = row => getProgress(row) === 'KENDALA';
+  const STO_AREAS = {
+    CMI: AREA_ORDER[0], NJG: AREA_ORDER[0],
+    BTJ: AREA_ORDER[1], CLL: AREA_ORDER[1], GNH: AREA_ORDER[1]
+  };
 
-    const stoBody = STO_ORDER.map(sto => {
+  function performanceMetrics(list) {
+    const psAll = count(list, isPSProgress);                         // DASH B kolom D
+    const estimasi = count(list, isEstimateProgress);                // DASH B kolom E
+    const psODS = count(list, row => getREStatus(row) === 'RE HI' && isPSProgress(row)); // kolom F
+    const reKemarin = count(list, row => getREStatus(row) === 'RE KEMARIN');             // kolom G
+    const reHi = count(list, row => getREStatus(row) === 'RE HI');                       // kolom H
+    const totalWO = reKemarin + reHi;                               // kolom I
+    const kendala = count(list, isKendalaProgress);                  // kolom J
+    const sisaWO = totalWO - (psAll + kendala + estimasi);           // kolom K
+    return {
+      psAll, estimasi, psODS, reKemarin, reHi, totalWO, kendala, sisaWO,
+      pctPsODS: pct(psODS, reHi),
+      pctPsRE: pct(psAll, reHi),
+      estimatedPsRE: pct(psAll + estimasi, reHi)
+    };
+  }
+
+  function countAreaTechnicians(list) {
+    const names = new Set();
+    list.forEach(row => {
+      const raw = String(row.teknisi || '').trim();
+      if (!raw) return;
+      raw.split('&').map(name => name.trim()).filter(Boolean).forEach(name => {
+        // Nama setelah tanda & kadang tidak mengulang awalan PTJ.
+        const normalized = norm(name).replace(/^PTJ\s*/, '');
+        if (normalized) names.add(normalized);
+      });
+    });
+    return names.size;
+  }
+
+  function areaMetrics(nsData, area) {
+    const stos = AREA_STOS[area];
+    const list = nsData.filter(row => stos.includes(getSto(row)));
+    const m = performanceMetrics(list);
+    const target = AREA_TARGETS[area] || 0;
+    const technicians = countAreaTechnicians(list);
+    return {
+      ...m,
+      target,
+      achievement: pct(m.psAll, target),
+      dev: m.psAll - target,
+      technicians,
+      productivity: technicians ? m.psAll / technicians : 0,
+      rows: list
+    };
+  }
+
+  function renderPerformance() {
+    const allFiltered = rows();
+    const data = allFiltered.filter(isNS); // Semua perhitungan performansi hanya WO NS.
+    const total = performanceMetrics(data);
+    const reMissing = data.length > 0 && !data.some(row => getREStatus(row));
+    const progressMissing = data.length > 0 && !data.some(row => getProgress(row));
+
+    const stoBody = STO_ORDER.filter(sto => sto !== 'LAINNYA').map(sto => {
       const group = data.filter(row => getSto(row) === sto);
-      if (!group.length && sto === 'LAINNYA') return '';
-      const target = TARGETS[sto] || 0;
-      const ps = count(group, isDone);
-      return `<tr><td class="sto-cell">${safe(sto)}</td><td>${group.length}</td><td class="num-done">${ps}</td><td>${count(group, isConfig)}</td><td>${count(group, isOgp)}</td><td>${count(group, isBad)}</td><td>${count(group, isLeft)}</td><td>${target || '—'}</td><td class="pct-cell">${target ? fmtPct(pct(ps, target)) : '—'}</td><td>${target ? progressBar(ps, target) : '—'}</td></tr>`;
+      const m = performanceMetrics(group);
+      const area = STO_AREAS[sto];
+      return `<tr>
+        <td class="sto-cell"><b>${safe(sto)}</b></td>
+        <td class="num-done">${m.psAll}</td>
+        <td class="num-estimate">${m.estimasi}</td>
+        <td>${m.psODS}</td>
+        <td>${m.reKemarin}</td>
+        <td>${m.reHi}</td>
+        <td><b>${m.totalWO}</b></td>
+        <td class="num-issue">${m.kendala}</td>
+        <td>${m.sisaWO}</td>
+        <td>${fmtPct(m.pctPsODS)}</td>
+        <td>${fmtPct(m.pctPsRE)}</td>
+        <td>${safe(area.replace('AREA ', 'A'))}</td>
+      </tr>`;
     }).join('');
 
-    const table = `<div class="report-panel report-panel-wide"><div class="report-panel-title"><h3>Rekap Performansi per STO</h3><span>Target PS harian</span></div><div class="report-table-wrap"><table class="report-table report-performance-table"><thead><tr><th>STO</th><th>Total WO</th><th>PS / Completed</th><th>Config</th><th>OGP</th><th>Kendala</th><th>Sisa WO*</th><th>Target PS</th><th>Achievement</th><th>Progress</th></tr></thead><tbody>${stoBody || '<tr><td colspan="10">Belum ada data pada filter ini.</td></tr>'}</tbody><tfoot><tr><th>TOTAL</th><th>${data.length}</th><th>${completed}</th><th>${config}</th><th>${ogp}</th><th>${kendala}</th><th>${remaining}</th><th>${totalTarget}</th><th>${fmtPct(pct(completed, totalTarget))}</th><th>${progressBar(completed, totalTarget)}</th></tr></tfoot></table></div><p class="report-footnote">*Sisa WO mengikuti definisi operasional: status kosong + OGP. PS/Completed dihitung dari ACTCOMP + COMPLETED pada STATUS AF.</p></div>`;
+    const stoTable = `<div class="report-panel report-panel-wide performance-ns-panel">
+      <div class="report-panel-title"><h3>Rincian Performansi WO NS per STO</h3><span>Hanya LAYANAN NS • HSI / ORBIT / lainnya dikecualikan</span></div>
+      <div class="report-table-wrap"><table class="report-table report-performance-ns-table">
+        <thead><tr><th>STO</th><th>PS HI ALL<br>NS</th><th>Estimasi PS<br>NS</th><th>PS ODS<br>NS</th><th>RE Kemarin<br>NS</th><th>RE HI<br>NS</th><th>Total WO<br>NS</th><th>Kendala<br>NS</th><th>Sisa WO<br>NS</th><th>% PS ODS</th><th>% PS/RE</th><th>Area</th></tr></thead>
+        <tbody>${stoBody}</tbody>
+        <tfoot><tr><th>TOTAL NS</th><th>${total.psAll}</th><th>${total.estimasi}</th><th>${total.psODS}</th><th>${total.reKemarin}</th><th>${total.reHi}</th><th>${total.totalWO}</th><th>${total.kendala}</th><th>${total.sisaWO}</th><th>${fmtPct(total.pctPsODS)}</th><th>${fmtPct(total.pctPsRE)}</th><th>2 AREA</th></tr></tfoot>
+      </table></div>
+      <p class="report-footnote">PS HI ALL = seluruh progres AV bernilai PS pada WO NS. Estimasi PS = progres AV bernilai ESTIMASI PS. PS ODS = progres PS pada RE HI. Total WO = RE Kemarin + RE HI. Sisa WO = Total WO − (PS HI ALL + Kendala + Estimasi PS).</p>
+    </div>`;
 
-    const statusRows = [
-      ['Completed (ACTCOMP + COMPLETED)', completed],
-      ['Config + Tarik DC', config],
-      ['OGP', ogp],
-      ['Kendala', kendala],
-      ['Status kosong', blank],
-      ['Sisa WO (kosong + OGP)', remaining]
-    ].map(([label, value]) => `<tr><td>${safe(label)}</td><td><b>${value}</b></td></tr>`).join('');
+    const areaCards = AREA_ORDER.map(area => {
+      const m = areaMetrics(data, area);
+      const areaName = area.replace('AREA ', 'AREA ');
+      const devLabel = m.dev > 0 ? `+${m.dev} di atas target` : m.dev < 0 ? `${m.dev} dari target` : 'tepat target';
+      return `<div class="report-panel performance-area-card">
+        <div class="performance-area-head"><h3>${safe(areaName)}</h3><span>Target ${m.target} PS</span></div>
+        <div class="performance-area-kpis">
+          <div><small>PS HI ALL NS</small><strong>${m.psAll}</strong></div>
+          <div><small>ESTIMASI PS NS</small><strong>${m.estimasi}</strong></div>
+          <div><small>RE HI NS</small><strong>${m.reHi}</strong></div>
+          <div><small>PS/RE</small><strong>${fmtPct(m.pctPsRE)}</strong></div>
+          <div><small>ESTIMASI PS/RE</small><strong>${fmtPct(m.estimatedPsRE)}</strong></div>
+          <div><small>% PS TO TARGET</small><strong>${fmtPct(m.achievement)}</strong></div>
+          <div><small>DEV</small><strong class="${m.dev >= 0 ? 'positive' : 'negative'}">${m.dev > 0 ? '+' : ''}${m.dev}</strong><em>${safe(devLabel)}</em></div>
+          <div><small>PROD TEKNISI</small><strong>${m.productivity.toFixed(2).replace('.', ',')}</strong><em>${m.psAll} PS / ${m.technicians} teknisi</em></div>
+        </div>
+        <div class="performance-progress"><div><span>Pencapaian target PS</span><b>${fmtPct(m.achievement)}</b></div>${progressBar(m.psAll, m.target)}</div>
+        <div class="performance-area-foot">PS ODS: <b>${m.psODS}</b> • RE Kemarin: <b>${m.reKemarin}</b> • Total WO: <b>${m.totalWO}</b> • Kendala: <b>${m.kendala}</b> • Sisa WO: <b>${m.sisaWO}</b></div>
+      </div>`;
+    }).join('');
 
-    const hourlyCount = count(data, row => String(row.statusProgres || '').trim() !== '');
-    const dataNote = `<div class="report-panel report-data-note"><h3>Kelengkapan sumber data</h3><p>Status monitoring dihitung dari kolom AF. Progres per jam pada dashboard produktivitas dihitung dari JAM AU dan STATUS AV.</p><p>Data RE Kemarin, RE HI, PS ODS, DEV, serta klasifikasi NS/RE belum ditambahkan ke perhitungan karena definisi kolom dan rumusnya belum dikonfirmasi. Data progres AV terisi pada ${hourlyCount} dari ${data.length} baris WO yang sedang difilter.</p></div>`;
+    const totalTarget = Object.values(AREA_TARGETS).reduce((a, b) => a + b, 0);
+    const totalTech = AREA_ORDER.reduce((sumTech, area) => sumTech + areaMetrics(data, area).technicians, 0);
+    const overallEstimatedRatio = pct(total.psAll + total.estimasi, total.reHi);
+    const summary = `<div class="report-kpis performance-ns-kpis">
+      ${kpi('TOTAL WO NS', total.totalWO, `${total.reKemarin} RE Kemarin + ${total.reHi} RE HI`)}
+      ${kpi('PS HI ALL NS', total.psAll, 'PS aktual')}
+      ${kpi('ESTIMASI PS NS', total.estimasi, 'Tarik / Config / ACTCOMP')}
+      ${kpi('PS/RE', fmtPct(total.pctPsRE), `${total.psAll} PS ÷ ${total.reHi} RE HI`)}
+      ${kpi('ESTIMASI PS/RE', fmtPct(overallEstimatedRatio), 'PS aktual + estimasi ÷ RE HI')}
+      ${kpi('TARGET PS AREA', totalTarget, 'AREA 1: 24 • AREA 2: 19')}
+    </div>`;
 
-    const targetKpis = `<div class="report-kpis">${kpi('Total WO', data.length)}${kpi('PS / Completed', completed)}${kpi('Config', config)}${kpi('Kendala', kendala)}${kpi('Sisa WO', remaining, 'Status kosong + OGP')}</div>`;
-    const lower = `<div class="report-lower-grid"><div class="report-panel"><h3>Komposisi Status</h3><table class="report-table"><thead><tr><th>Kategori</th><th>Jumlah</th></tr></thead><tbody>${statusRows}</tbody></table></div>${dataNote}</div>`;
+    const note = `<div class="report-data-note performance-source-note">
+      <b>Aturan data:</b> laporan ini hanya menghitung LAYANAN = NS. HSI, ORBIT, dan layanan lain tidak dimasukkan.
+      <b>Sumber:</b> RE HI / RE KEMARIN dari kolom RE (A); PS dan ESTIMASI PS dari STATUS progres (AV); Kendala dari STATUS progres (AV); STO dari Work Zone.
+      ${reMissing ? '<br><span class="negative"><b>Perhatian:</b> field RE belum diterima dari backend. Perbarui Code.gs V5 dengan field reStatus sebelum memakai rasio PS/RE.</span>' : ''}
+      ${progressMissing ? '<br><span class="negative"><b>Perhatian:</b> status progres AV belum terbaca pada data NS.</span>' : ''}
+      Target area mengikuti sheet DASH B: AREA 1 = 24 dan AREA 2 = 19 (total 43). Rasio saat denominator RE HI = 0 ditampilkan 0%, bukan 100%, agar tidak menyesatkan.
+    </div>`;
 
     const target = $('performanceReport');
-    if (target) target.innerHTML = `<div class="report-capture" id="performanceCapture">${reportHeader('PENGAWALAN PERFORMANSI HARIAN', 'Monitoring WO, pencapaian PS, dan target STO')}${targetKpis}${table}${lower}<div class="capture-footer">Sumber: Spreadsheet operasional BACILU • STATUS monitoring AF • Progres teknisi AU/AV</div></div>`;
+    if (target) target.innerHTML = `<div class="report-capture" id="performanceCapture">
+      ${reportHeader('PENGAWALAN PERFORMANSI HARIAN — WO NS', 'Pencapaian PS, estimasi PS, dan rasio PS/RE khusus layanan NS')}
+      ${summary}
+      <div class="performance-area-grid">${areaCards}</div>
+      ${stoTable}
+      ${note}
+      <div class="capture-footer">Sumber: Spreadsheet operasional • LAYANAN NS • RE kolom A • STATUS progres AV • Periode ${safe(reportDate())}</div>
+    </div>`;
   }
 
   // ------------------------------------------------------------
@@ -413,8 +526,14 @@
         record.ps, record.estimasi, record.kendala, record.sisa, record.belum, record.prod.toFixed(2)
       ]));
     } else {
-      output = [['WO', 'SC', 'Tanggal', 'Work Zone', 'Teknisi', 'STATUS AF', 'JAM AU', 'STATUS AV', 'STATUS UPDATE']];
-      data.forEach(row => output.push([row.wo, row.sc, row.tanggal, row.workzone, row.teknisi, mainStatus(row), row.jam, row.statusProgres, row.statusUpdate]));
+      output = [['STO', 'Layanan', 'PS HI ALL NS', 'Estimasi PS NS', 'PS ODS NS', 'RE Kemarin NS', 'RE HI NS', 'Total WO NS', 'Kendala NS', 'Sisa WO NS', '% PS ODS', '% PS/RE']];
+      const nsData = data.filter(isNS);
+      STO_ORDER.filter(sto => sto !== 'LAINNYA').forEach(sto => {
+        const m = performanceMetrics(nsData.filter(row => getSto(row) === sto));
+        output.push([sto, 'NS', m.psAll, m.estimasi, m.psODS, m.reKemarin, m.reHi, m.totalWO, m.kendala, m.sisaWO, `${m.pctPsODS.toFixed(2)}%`, `${m.pctPsRE.toFixed(2)}%`]);
+      });
+      const m = performanceMetrics(nsData);
+      output.push(['TOTAL', 'NS', m.psAll, m.estimasi, m.psODS, m.reKemarin, m.reHi, m.totalWO, m.kendala, m.sisaWO, `${m.pctPsODS.toFixed(2)}%`, `${m.pctPsRE.toFixed(2)}%`]);
     }
     const csv = output.map(line => line.map(value => `"${String(value == null ? '' : value).replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
