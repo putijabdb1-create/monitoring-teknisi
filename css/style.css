@@ -756,3 +756,91 @@ ACTIVE FILTER
 .report-muted{color:#64748b;font-size:12px;margin-top:10px}
 @media(max-width:900px){.report-kpis{grid-template-columns:repeat(2,1fr)}.report-grid{grid-template-columns:1fr}.v5-note{width:100%;margin-left:0}.workspace{grid-template-columns:260px 1fr}.right-panel{display:none}}
 @media print{body,html{overflow:visible!important;height:auto!important}.topbar,.dashboard-card,.filter,.v5-tabs,.report-actions{display:none!important}.app{height:auto}.v5-view{display:none!important}.v5-view.active{display:block!important}.v5-report-view{margin:0;border:0}.report-table th{position:static}}
+
+/* ================= V5 SHAREABLE REPORTS ================= */
+.v5-report-view{background:#eef2f6;padding:16px 18px;}
+.report-capture{width:100%;min-width:900px;background:#fff;color:#172033;padding:22px;border:1px solid #d8e0e9;border-radius:10px;box-shadow:0 3px 14px rgba(15,23,42,.06);}
+.capture-brand{display:flex;align-items:center;gap:14px;padding:0 0 15px;border-bottom:3px solid #1e5aa8;}
+.capture-brand-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:9px;background:#1455a0;color:#fff;font-weight:900;font-size:17px;letter-spacing:.5px;}
+.capture-company{font-size:17px;font-weight:850;letter-spacing:.35px;color:#102d50;}
+.capture-title{font-size:22px;font-weight:850;color:#102d50;line-height:1.25;margin-top:2px;}
+.capture-subtitle{font-size:12px;color:#64748b;margin-top:3px;}
+.capture-live{margin-left:auto;align-self:flex-start;background:#e8f1fc;color:#1455a0;border:1px solid #c7dbf5;border-radius:4px;padding:7px 10px;font-size:10px;font-weight:800;letter-spacing:.7px;}
+.capture-meta{display:flex;flex-wrap:wrap;gap:8px 22px;padding:11px 0 14px;color:#475569;font-size:11px;border-bottom:1px solid #dce3eb;}
+.report-kpis{grid-template-columns:repeat(5,minmax(120px,1fr));gap:10px;margin:15px 0;}
+.report-kpi{border:1px solid #d5dfeb;border-top:3px solid #1d5da8;border-radius:5px;padding:11px 13px;box-shadow:none;}
+.report-kpi small{font-size:10px;text-transform:uppercase;letter-spacing:.35px;font-weight:700;color:#64748b;}
+.report-kpi strong{font-size:25px;color:#102d50;line-height:1.2;margin-top:4px;}
+.report-kpi em{display:block;font-style:normal;font-size:9px;color:#64748b;margin-top:3px;}
+.report-panel{border:1px solid #d5dfeb;border-radius:6px;padding:13px;box-shadow:none;}
+.report-panel-wide{margin:0 0 13px;}
+.report-panel-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
+.report-panel-title h3,.report-panel h3{font-size:14px;color:#153b64;font-weight:800;margin:0 0 10px;}
+.report-panel-title h3{margin:0;}
+.report-panel-title span{font-size:10px;font-weight:700;color:#64748b;}
+.report-table-wrap{max-height:none;overflow:visible;border:1px solid #cbd5e1;border-radius:4px;}
+.report-table{font-size:10px;}
+.report-table th,.report-table td{padding:8px 8px;border:1px solid #d6dee8;white-space:nowrap;}
+.report-table th{position:static;background:#eaf0f7;color:#173a60;text-transform:uppercase;font-size:9px;letter-spacing:.15px;}
+.report-table tbody tr:nth-child(even){background:#f8fafc;}
+.report-table tfoot th,.report-table tfoot td{background:#dceafa;color:#153b64;font-weight:850;border-top:2px solid #8eafd4;}
+.report-performance-table th:nth-child(3),.report-performance-table td:nth-child(3){background:#eaf6e8;}
+.report-performance-table th:nth-child(6),.report-performance-table td:nth-child(6){background:#fff0e8;}
+.sto-cell{font-weight:850;color:#174b83;}
+.num-done{font-weight:850;color:#16703b;}
+.pct-cell{font-weight:800;color:#174b83;}
+.target-track{height:8px;background:#e2e8f0;border-radius:2px;overflow:hidden;min-width:75px;}
+.target-track span{display:block;height:100%;background:#2875c7;}
+.report-footnote{font-size:10px;line-height:1.5;color:#64748b;margin:9px 0 0;}
+.report-lower-grid{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(360px,1.15fr);gap:12px;}
+.report-data-note{background:#f8fafc;border-style:dashed;}
+.report-data-note p{font-size:10px;line-height:1.55;color:#536276;margin:6px 0;}
+.report-data-note p:last-child{margin-bottom:0;}
+.capture-footer{border-top:1px solid #dce3eb;padding-top:9px;margin-top:13px;font-size:9px;color:#64748b;text-align:right;}
+.sto-section{margin:10px 0 15px;break-inside:avoid;}
+.sto-section-head{display:flex;justify-content:space-between;align-items:center;background:#16589e;color:#fff;padding:8px 10px;font-size:11px;letter-spacing:.25px;}
+.sto-section-head span{font-size:10px;font-weight:600;opacity:.9;}
+.productivity-table th:nth-child(4),.productivity-table td:nth-child(4){background:#eaf6e8;}
+.productivity-table th:nth-child(7),.productivity-table td:nth-child(7){background:#fff0e8;}
+.tech-name{font-weight:750;color:#1e3a5f;}
+.compact-note{font-size:10px;padding:10px 12px;margin-top:10px;line-height:1.5;}
+.report-actions{gap:6px;}
+.report-actions .btn{font-size:11px;font-weight:650;}
+@media(max-width:900px){.report-capture{min-width:860px}.report-kpis{grid-template-columns:repeat(3,minmax(110px,1fr))}.report-lower-grid{grid-template-columns:1fr}}
+@media print{
+  @page{size:landscape;margin:10mm}
+  body,html{background:#fff!important;overflow:visible!important;height:auto!important}
+  .v5-report-view{background:#fff!important;padding:0!important;overflow:visible!important}
+  .report-capture{min-width:0!important;width:100%!important;border:0!important;box-shadow:none!important;padding:0!important}
+  .report-table-wrap{overflow:visible!important}
+  .report-table{font-size:8px!important}
+  .report-table th,.report-table td{padding:5px!important}
+  .report-panel,.sto-section{break-inside:avoid}
+}
+
+/* ================= V5 HOURLY PRODUCTIVITY REPORT ================= */
+.productivity-capture{min-width:1500px;}
+.hourly-table-wrap{overflow-x:auto!important;max-height:none!important;}
+.productivity-hour-table{width:100%;min-width:1450px;table-layout:auto;font-size:9px;}
+.productivity-hour-table thead tr:first-child th{background:#1767a9;color:#fff;text-align:center;font-size:10px;border-color:#0f4f87;}
+.productivity-hour-table thead tr:nth-child(2) th{background:#dceaf7;color:#173a60;text-align:center;font-size:8px;}
+.productivity-hour-table th,.productivity-hour-table td{padding:6px 6px;text-align:center;border:1px solid #cbd5e1;}
+.productivity-hour-table th:first-child,.productivity-hour-table td:first-child,
+.productivity-hour-table th:nth-child(2),.productivity-hour-table td:nth-child(2){text-align:left;}
+.productivity-hour-table .hour-ps{background:#e6f3df;color:#245b20;font-weight:750;}
+.productivity-hour-table .hour-estimate{background:#fff0c9;color:#80520a;font-weight:700;}
+.productivity-hour-table .hour-issue{background:#fce2d7;color:#8b321b;font-weight:700;}
+.productivity-hour-table .total-ps{background:#d8edcf;color:#1f5a20;font-weight:850;}
+.productivity-hour-table .total-estimate{background:#ffe4a6;color:#754900;font-weight:800;}
+.productivity-hour-table .total-issue{background:#f6d0c4;color:#8b321b;font-weight:800;}
+.productivity-hour-table .total-left{background:#fff0c9;color:#80520a;font-weight:800;}
+.productivity-hour-table .prod-cell{font-weight:850;color:#1455a0;}
+.productivity-hour-table .center-num{text-align:center;}
+.productivity-hour-table tfoot th,.productivity-hour-table tfoot td{background:#dceafa;font-weight:850;border-top:2px solid #8eafd4;}
+.productivity-capture .report-kpis{grid-template-columns:repeat(7,minmax(105px,1fr));}
+@media(max-width:1100px){.productivity-capture{min-width:1450px;}.productivity-capture .report-kpis{grid-template-columns:repeat(4,minmax(105px,1fr));}}
+@media print{
+  .productivity-capture{min-width:0!important;width:100%!important;}
+  .productivity-hour-table{min-width:0!important;font-size:6.5px!important;}
+  .productivity-hour-table th,.productivity-hour-table td{padding:3px!important;}
+}
