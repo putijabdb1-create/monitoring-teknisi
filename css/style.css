@@ -2,11 +2,13 @@
    PT PUTRA TIMUR JAYA
    MONITORING TEKNISI V5
 ======================================================= */
+
 *{
     margin:0;
     padding:0;
     box-sizing:border-box;
 }
+
 html,body{
     width:100%;
     height:100%;
@@ -14,15 +16,18 @@ html,body{
     font-family:'Segoe UI',sans-serif;
     background:#eef2f6;
 }
+
 body{
     color:#222;
 }
+
 .app{
     width:100%;
     height:100vh;
     display:flex;
     flex-direction:column;
 }
+
 /* =======================================================
    TOPBAR
 ======================================================= */
@@ -44,6 +49,7 @@ body{
     padding:0 25px;
 
     box-shadow:0 4px 10px rgba(0,0,0,.15);
+
 }
 
 .logo-area{
@@ -101,6 +107,7 @@ body{
     font-size:14px;
 
 }
+
 /* =======================================================
    CARD
 ======================================================= */
@@ -864,3 +871,23 @@ ACTIVE FILTER
 .analytics-tech-panel .report-table-wrap{max-height:48vh;overflow:auto}
 @media(max-width:900px){.analytics-kpis{grid-template-columns:repeat(2,minmax(130px,1fr))!important}}
 @media(max-width:560px){.analytics-kpis{grid-template-columns:1fr 1fr!important}}
+
+
+/* V5.2 - heatmap rasio PS/RE per STO */
+.ratio-heat-wrap{width:100%;overflow:auto;border:1px solid #d5dfeb;border-radius:6px;background:#fff}
+.ratio-heat-table{border-collapse:separate;border-spacing:2px;width:max-content;min-width:100%;font-size:10px}
+.ratio-heat-table th{position:sticky;top:0;background:#edf2f8;color:#334155;text-align:center;padding:7px 8px;border:1px solid #dbe3ed;z-index:2;min-width:52px}
+.ratio-heat-table th:first-child{left:0;z-index:4;min-width:112px;text-align:left}
+.ratio-heat-table th:last-child{right:0;z-index:3;min-width:82px}
+.ratio-heat-table td{padding:1px;min-width:52px;text-align:center}
+.ratio-heat-table .ratio-sto{position:sticky;left:0;background:#f8fafc;color:#1e293b;font-weight:850;z-index:1}
+.ratio-heat-table td:last-child{position:sticky;right:0;background:#fff;z-index:1}
+.ratio-cell{min-height:34px;border:1px solid #e2e8f0;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 2px;line-height:1.15}
+.ratio-cell strong{font-size:11px;font-weight:850}
+.ratio-cell small{font-size:8px;color:#475569;margin-top:2px}
+.ratio-cell.good{background:#e7f8f0;color:#087443;border-color:#bce8d0}
+.ratio-cell.warn{background:#fff8df;color:#916300;border-color:#f1df9c}
+.ratio-cell.bad{background:#fff0f0;color:#ad3434;border-color:#f1cccc}
+.ratio-cell.future{border-style:dashed}
+.ratio-cell.mtd{min-width:74px;min-height:38px}
+.ratio-plan{display:block;font-size:8px;color:#64748b;white-space:nowrap;margin-top:3px}
