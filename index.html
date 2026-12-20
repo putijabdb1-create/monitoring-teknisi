@@ -250,6 +250,7 @@
       <button class="v5-tab active" data-view="monitoringView"><i class="bi bi-map"></i> Monitoring Live</button>
       <button class="v5-tab" data-view="performanceView"><i class="bi bi-speedometer2"></i> Performansi Harian</button>
       <button class="v5-tab" data-view="productivityView"><i class="bi bi-people"></i> Produktivitas Teknisi</button>
+      <button class="v5-tab" data-view="analyticsView"><i class="bi bi-graph-up-arrow"></i> Analisa Performansi</button>
       <span class="v5-note">Data bersumber dari Apps Script & spreadsheet operasional yang sama</span>
     </nav>
 
@@ -331,6 +332,10 @@
       <div id="productivityReport" class="report-content"></div>
     </section>
 
+    <section id="analyticsView" class="v5-view v5-report-view">
+      <div id="analyticsReport" class="report-content"></div>
+    </section>
+
 </div>
 
 
@@ -351,6 +356,7 @@
 
 <script src="js/ui.js"></script>
 <script src="js/dashboard.js"></script>
+<script src="js/analytics.js"></script>
 
 </body>
 
