@@ -82,7 +82,7 @@
         cumPS+=m.ps;cumRE+=m.re;
         const p=pct(m.ps,m.re);
         const color=p>=90?'good':p>=80?'warn':'bad';
-        return `<div class="ratio-cell ${color}"><strong>${p.toFixed(1)}%</strong><small>${fmt(m.ps)}/${fmt(m.re)}</small></div>`;
+        return `<td><div class="ratio-cell ${color}"><strong>${p.toFixed(1)}%</strong><small>${fmt(m.ps)}/${fmt(m.re)}</small></div></td>`;
       });
       for(let day=elapsed+1;day<=daysInMonth;day++){
         const futureRE=avg;
@@ -90,7 +90,7 @@
         cumRE+=futureRE;cumPS+=futurePS;
         const p=pct(cumPS,cumRE);
         const color=p>=90?'good':p>=80?'warn':'bad';
-        cells.push(`<div class="ratio-cell future ${color}"><strong>${p.toFixed(1)}%</strong><small>${fmt(futurePS)}/${fmt(futureRE)}</small></div>`);
+        cells.push(`<td><div class="ratio-cell future ${color}"><strong>${p.toFixed(1)}%</strong><small>${fmt(futurePS)}/${fmt(futureRE)}</small></div></td>`);
       }
       heatRows.push(`<tr><th class="ratio-sto">${sto==='TOTAL'?'TOTAL BRANCH':esc(sto)}</th>${cells.join('')}<td><div class="ratio-cell mtd ${pct(sumPS,sumRE)>=90?'good':pct(sumPS,sumRE)>=80?'warn':'bad'}"><strong>${pct(sumPS,sumRE).toFixed(1)}%</strong><small>${fmt(sumPS)}/${fmt(sumRE)}</small></div><small class="ratio-plan">Plan sisa: ${fmt(perDay)} PS/hari</small></td></tr>`);
     });
