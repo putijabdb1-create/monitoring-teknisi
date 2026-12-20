@@ -863,3 +863,11 @@ ACTIVE FILTER
 .performance-source-note{margin-top:12px;font-size:10px;line-height:1.6;}
 @media(max-width:1050px){.performance-ns-kpis{grid-template-columns:repeat(3,minmax(110px,1fr));}.performance-area-grid{grid-template-columns:1fr;}}
 @media(max-width:600px){.performance-area-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}.performance-ns-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}}
+/* ================= V5.2 ANALISA PERFORMANSI ================= */
+.analytics-filter-note{font-size:12px;color:#475569;background:#fff;border:1px solid #dbe3ef;border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.analytics-kpis{grid-template-columns:repeat(3,minmax(150px,1fr))!important}
+.analytics-good{color:#087443!important}.analytics-bad{color:#c0392b!important}
+.analytics-tech-panel{margin-top:14px}
+.analytics-tech-panel .report-table-wrap{max-height:48vh;overflow:auto}
+@media(max-width:900px){.analytics-kpis{grid-template-columns:repeat(2,minmax(130px,1fr))!important}}
+@media(max-width:560px){.analytics-kpis{grid-template-columns:1fr 1fr!important}}
