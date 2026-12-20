@@ -891,3 +891,15 @@ ACTIVE FILTER
 .ratio-cell.future{border-style:dashed}
 .ratio-cell.mtd{min-width:74px;min-height:38px}
 .ratio-plan{display:block;font-size:8px;color:#64748b;white-space:nowrap;margin-top:3px}
+
+
+/* V5.2 FIX: struktur sel heatmap wajib berupa TD agar tidak pecah ke atas tabel */
+.ratio-heat-wrap{display:block;max-width:100%;overflow-x:auto;overflow-y:auto;max-height:62vh;position:relative}
+.ratio-heat-table{width:max-content;min-width:100%;table-layout:auto;border-collapse:separate;border-spacing:2px}
+.ratio-heat-table thead th{height:30px;white-space:nowrap}
+.ratio-heat-table tbody td{vertical-align:middle;width:48px;min-width:48px;max-width:48px;padding:1px}
+.ratio-heat-table tbody td .ratio-cell{width:100%;min-width:0;min-height:38px}
+.ratio-heat-table .ratio-sto{min-width:105px;width:105px}
+.ratio-heat-table tbody td:last-child{min-width:84px;width:84px;max-width:84px;padding:2px 4px}
+.ratio-heat-table tbody td:last-child .ratio-cell{min-width:72px}
+.ratio-heat-table .ratio-plan{font-size:8px;line-height:1.2;white-space:normal;text-align:center}
