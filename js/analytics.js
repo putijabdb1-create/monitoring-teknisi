@@ -1,5 +1,6 @@
 /* PT PUTRA TIMUR JAYA - MONITORING TEKNISI V5.2
-   Analisa MTD dan rencana pencapaian. Tidak melakukan fetch tambahan.
+   Analisa Performansi: scope NS dan ALL sesuai ketentuan operasional.
+   Tidak melakukan fetch tambahan; membaca data dari api.js.
 */
 (function () {
   'use strict';
@@ -7,13 +8,8 @@
   const norm = v => String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, ' ');
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const TARGET = { CMI:15, NJG:8, BTJ:10, CLL:8, GNH:2 };
-  const STO = Object.keys(TARGET), DAILY_TARGET = 43, RATIO_TARGET = 90;
-  const PS_STATUS = new Set(['ACTCOMP','CONFIG','COMPLETED (PS)','SUDAH TARIK','TARIK DC']);
-  const CUSTOMER = new Set(['IZIN BREKET','RESCHEDULE BESOK','RESCHEDULE BESOK 2 HARI','BATAL','DOUBLE INPUT','PENDING','CP RNA','GANTI PAKET','INDIKASI CABUT PASANG','SALAH TAGGING']);
-  const TECHNICAL = new Set(['ODP FULL','ODP JAUH','ODP BELUM GOLIVE','KENDALA JALUR','TIDAK ADA ODP']);
+  const STO = Object.keys(TARGET), RATIO_TARGET = 90;
   const getData = () => {
-    // api.js mendeklarasikan `let monitoringData` sebagai global lexical,
-    // sehingga nilainya tidak selalu tersedia sebagai window.monitoringData.
     try { if (typeof monitoringData !== 'undefined' && Array.isArray(monitoringData)) return monitoringData; } catch (_) {}
     return Array.isArray(window.monitoringData) ? window.monitoringData : [];
   };
@@ -21,8 +17,7 @@
     if (v instanceof Date && !Number.isNaN(v.getTime())) return new Date(v.getFullYear(),v.getMonth(),v.getDate());
     if (v == null || v === '') return null;
     if (typeof v === 'number' && v > 20000) { const d = new Date(Math.round((v-25569)*86400*1000)); return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()); }
-    const s=String(v).trim();
-    let m=/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(s);
+    const s=String(v).trim(); let m=/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(s);
     if(m) return new Date(+m[1],+m[2]-1,+m[3]);
     m=/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/.exec(s);
     if(m) { let y=+m[3]; if(y<100)y+=2000; return new Date(y,+m[2]-1,+m[1]); }
@@ -30,33 +25,16 @@
   };
   const dateOf = r => asDate(r.tanggal ?? r.tglOrder ?? r.tanggalOrder ?? r.TANGGAL ?? r['TANGGAL ORDER'] ?? r.date);
   const dayKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const isNS = r => norm(r.layanan ?? r.service ?? r.productName) === 'NS';
+  const reOf = r => norm(r.reStatus ?? r.re ?? r.statusRE ?? r.RE_STATUS);
+  const progressOf = r => norm(r.statusProgres ?? r.status_progres ?? r.AV);
   const stoOf = r => {
     const z=norm(r.workzone ?? r.sto ?? r.witel ?? r.area);
     return STO.find(x=>new RegExp('(^|[^A-Z0-9])'+x+'([^A-Z0-9]|$)').test(z)) || 'LAINNYA';
   };
-  const reOf = r => norm(r.reStatus ?? r.re ?? r.statusRE ?? r.RE_STATUS);
-  const statusOf = r => norm(r.status ?? r.status_bima ?? r.statusAF ?? r.AF);
-  const category = r => {
-    const s=statusOf(r);
-    if(!s) return 'Belum Update';
-    if(PS_STATUS.has(s)) return 'PS / Progres';
-    if(CUSTOMER.has(s)) return 'Kendala Pelanggan';
-    if(TECHNICAL.has(s)) return 'Kendala Teknik';
-    return 'Kendala Lainnya';
-  };
-  function uniqueRows(rows) {
-    const map=new Map();
-    rows.forEach(r=>{
-      const id=norm(r.wo ?? r.WO ?? r.sc ?? r.SC);
-      if(!id) return;
-      const old=map.get(id);
-      if(!old){map.set(id,r);return;}
-      const a=reOf(old),b=reOf(r);
-      if(b==='RE HI'&&a!=='RE HI') map.set(id,r);
-      else if(category(r)==='PS / Progres'&&category(old)!=='PS / Progres') map.set(id,r);
-    });
-    return [...map.values()];
-  }
+  const isPS = r => progressOf(r) === 'PS';
+  const isRE = r => reOf(r) === 'RE HI'; // mengikuti rumus Performansi Harian V5: denominator RE HI
+  const isKendala = r => progressOf(r) === 'KENDALA';
   const fmt=n=>Math.round(n||0).toLocaleString('id-ID');
   const pct=(n,d)=>d?n/d*100:0;
   const table=(headers,rows,cls='')=>`<div class="report-table-wrap"><table class="report-table ${cls}"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${headers.length}">Belum ada data pada periode ini.</td></tr>`}</tbody></table></div>`;
@@ -65,65 +43,95 @@
     const all=getData();
     const now=new Date(); now.setHours(0,0,0,0);
     const year=now.getFullYear(), month=now.getMonth(), elapsed=now.getDate(), daysInMonth=new Date(year,month+1,0).getDate(), remaining=daysInMonth-elapsed;
-    const monthRows=uniqueRows(all.filter(r=>{const d=dateOf(r);return d&&d.getFullYear()===year&&d.getMonth()===month;}));
-    const byDate={};
-    monthRows.forEach(r=>{const d=dateOf(r);if(!d)return;const k=dayKey(d);(byDate[k] ||= []).push(r);});
-    const reRows=monthRows.filter(r=>['RE HI','RE KEMARIN'].includes(reOf(r)));
-    const psRows=monthRows.filter(r=>category(r)==='PS / Progres');
-    const reCount=reRows.length, psCount=psRows.length, ratio=pct(psCount,reCount);
+    const inMonth=r=>{const d=dateOf(r);return d&&d.getFullYear()===year&&d.getMonth()===month;};
+    const monthAll=all.filter(inMonth);
+    const ns=monthAll.filter(isNS);
+    const allPS=monthAll.filter(isPS);
+    const nsRE=ns.filter(isRE), nsPS=ns.filter(isPS);
+    const reCount=nsRE.length, psCount=nsPS.length, ratio=pct(psCount,reCount);
     const avgRE=elapsed?reCount/elapsed:0;
     const forecastRE=reCount+avgRE*remaining;
     const targetPS=Math.ceil(forecastRE*RATIO_TARGET/100);
     const needPS=Math.max(0,targetPS-psCount);
     const needPerDay=remaining?Math.ceil(needPS/remaining):needPS;
-    const avgPS=elapsed?psCount/elapsed:0;
-    const forecastPS=psCount+avgPS*remaining;
+    const forecastPS=psCount+needPerDay*remaining;
     const forecastRatio=pct(forecastPS,forecastRE);
-    const psTargetMonth=Math.ceil(DAILY_TARGET*daysInMonth*RATIO_TARGET/100);
-    const psTargetToday=Math.ceil(DAILY_TARGET*elapsed*RATIO_TARGET/100);
-    const psGapToday=Math.max(0,psTargetToday-psCount);
-    const psPerDayRemaining=remaining?Math.ceil(Math.max(0,psTargetMonth-psCount)/remaining):Math.max(0,psTargetMonth-psCount);
-    const stoRows=STO.map(sto=>{const rr=reRows.filter(r=>stoOf(r)===sto), pp=psRows.filter(r=>stoOf(r)===sto);return [sto,fmt(pp.length),fmt(rr.length),`${pct(pp.length,rr.length).toFixed(1)}%`,fmt(TARGET[sto])];});
-    const cats=['Kendala Pelanggan','Kendala Teknik','Kendala Lainnya','Belum Update'];
-    const catCounts=cats.map(c=>[c,fmt(monthRows.filter(r=>category(r)===c).length),`${pct(monthRows.filter(r=>category(r)===c).length,monthRows.length).toFixed(1)}%`]);
-    const dailyRows=[];
-    let cumRE=0,cumPS=0;
-    for(let day=1;day<=daysInMonth;day++){
-      const d=new Date(year,month,day), k=dayKey(d), rows=byDate[k]||[];
-      const rr=rows.filter(r=>['RE HI','RE KEMARIN'].includes(reOf(r))).length;
-      const pp=rows.filter(r=>category(r)==='PS / Progres').length;
-      if(day<=elapsed){cumRE+=rr;cumPS+=pp;}
-      const cumulativePct=day<=elapsed?pct(cumPS,cumRE):pct(cumPS+(needPerDay*(day-elapsed)),forecastRE);
-      const target=day<=elapsed?RATIO_TARGET:Math.min(100,cumulativePct);
-      dailyRows.push([String(day),day<=elapsed?fmt(pp):'—',day<=elapsed?fmt(rr):'—',day<=elapsed?`${pct(pp,rr).toFixed(1)}%`:'—',day<=elapsed?`${pct(cumPS,cumRE).toFixed(1)}%`:`Rencana ${target.toFixed(1)}%`,day<=elapsed?'Aktual':`Kejar ${fmt(needPerDay)} PS/hari`]);
-    }
-    const open=monthRows.filter(r=>category(r)!=='PS / Progres');
+    const nsByDay={};
+    ns.forEach(r=>{const d=dateOf(r);if(!d)return;const k=dayKey(d);(nsByDay[k] ||= []).push(r);});
+    const heatRows=[];
+    const stoList=[...STO,'TOTAL'];
+    const stoMonthRows=sto=>sto==='TOTAL'?ns:ns.filter(r=>stoOf(r)===sto);
+    const stoDailyMetrics=sto=>{
+      const rows=stoMonthRows(sto), result=[];
+      for(let day=1;day<=elapsed;day++){
+        const d=new Date(year,month,day), dayRows=rows.filter(r=>{const x=dateOf(r);return x&&dayKey(x)===dayKey(d);});
+        result.push({ps:dayRows.filter(isPS).length,re:dayRows.filter(isRE).length});
+      }
+      return result;
+    };
+    stoList.forEach(sto=>{
+      const metrics=stoDailyMetrics(sto);
+      const sumRE=metrics.reduce((a,x)=>a+x.re,0), sumPS=metrics.reduce((a,x)=>a+x.ps,0);
+      const avg=elapsed?sumRE/elapsed:0;
+      const estRE=sumRE+avg*remaining;
+      const totalTargetPS=Math.ceil(estRE*RATIO_TARGET/100);
+      const planPS=Math.max(0,totalTargetPS-sumPS);
+      const perDay=remaining?Math.ceil(planPS/remaining):planPS;
+      let cumPS=0,cumRE=0;
+      const cells=metrics.map(m=>{
+        cumPS+=m.ps;cumRE+=m.re;
+        const p=pct(m.ps,m.re);
+        const color=p>=90?'good':p>=80?'warn':'bad';
+        return `<div class="ratio-cell ${color}"><strong>${p.toFixed(1)}%</strong><small>${fmt(m.ps)}/${fmt(m.re)}</small></div>`;
+      });
+      for(let day=elapsed+1;day<=daysInMonth;day++){
+        const futureRE=avg;
+        const futurePS=perDay;
+        cumRE+=futureRE;cumPS+=futurePS;
+        const p=pct(cumPS,cumRE);
+        const color=p>=90?'good':p>=80?'warn':'bad';
+        cells.push(`<div class="ratio-cell future ${color}"><strong>${p.toFixed(1)}%</strong><small>${fmt(futurePS)}/${fmt(futureRE)}</small></div>`);
+      }
+      heatRows.push(`<tr><th class="ratio-sto">${sto==='TOTAL'?'TOTAL BRANCH':esc(sto)}</th>${cells.join('')}<td><div class="ratio-cell mtd ${pct(sumPS,sumRE)>=90?'good':pct(sumPS,sumRE)>=80?'warn':'bad'}"><strong>${pct(sumPS,sumRE).toFixed(1)}%</strong><small>${fmt(sumPS)}/${fmt(sumRE)}</small></div><small class="ratio-plan">Plan sisa: ${fmt(perDay)} PS/hari</small></td></tr>`);
+    });
+    const dayHeaders=Array.from({length:daysInMonth},(_,i)=>`<th>${String(i+1).padStart(2,'0')} ${new Date(year,month,i+1).toLocaleString('id-ID',{month:'short'})}</th>`).join('');
+    // PS MTD vs target 90% khusus NS, memakai denominator RE HI seperti Performansi Harian.
+    const targetToday=Math.ceil(reCount*RATIO_TARGET/100);
+    const gapToday=Math.max(0,targetToday-psCount);
+    // Pencapaian PS per STO: seluruh layanan, target harian STO × kalender berjalan.
+    const stoRows=STO.map(sto=>{
+      const done=allPS.filter(r=>stoOf(r)===sto).length;
+      const target=TARGET[sto]*elapsed;
+      const fullMonth=TARGET[sto]*daysInMonth;
+      const need=Math.max(0,fullMonth-done);
+      return [sto,fmt(done),fmt(target),`${pct(done,target).toFixed(1)}%`,fmt(TARGET[sto]),fmt(remaining?Math.ceil(need/remaining):need)];
+    });
     const tech={};
-    open.forEach(r=>{const name=String(r.teknisi||'Belum ditentukan').trim()||'Belum ditentukan';tech[name] ||= {sto:stoOf(r),total:0,customer:0,technical:0,other:0,blank:0};tech[name].total++;const c=category(r);if(c==='Kendala Pelanggan')tech[name].customer++;else if(c==='Kendala Teknik')tech[name].technical++;else if(c==='Belum Update')tech[name].blank++;else tech[name].other++;});
-    const techRows=Object.entries(tech).sort((a,b)=>b[1].total-a[1].total).slice(0,50).map(([n,v])=>[esc(n),v.sto,fmt(v.total),fmt(v.customer),fmt(v.technical),fmt(v.other+v.blank)]);
-    const dailyTargetRows=STO.map(s=>{const done=psRows.filter(r=>stoOf(r)===s).length;const target=Math.ceil(TARGET[s]*elapsed*RATIO_TARGET/100);return [s,fmt(done),fmt(target),`${pct(done,target).toFixed(1)}%`,fmt(Math.max(0,Math.ceil((Math.ceil(TARGET[s]*daysInMonth*RATIO_TARGET/100)-done)/Math.max(1,remaining))))];});
+    monthAll.filter(isKendala).forEach(r=>{
+      const name=String(r.teknisi||'Belum ditentukan').trim()||'Belum ditentukan';
+      const sto=stoOf(r);
+      tech[name] ||= {sto:sto,total:0,ns:0,other:0};
+      tech[name].total++; if(isNS(r))tech[name].ns++;else tech[name].other++;
+    });
+    const techRows=Object.entries(tech).sort((a,b)=>b[1].total-a[1].total).slice(0,100)
+      .map(([n,v])=>[esc(n),v.sto,fmt(v.total),fmt(v.ns),fmt(v.other),`${pct(v.total,monthAll.length).toFixed(1)}%`]);
     root.innerHTML=`
-      <div class="report-heading"><div><h2>Analisa Performansi</h2><p>Fokus: rasio PS/RE, pencapaian PS, dan pengendalian kendala MTD.</p></div><div class="report-actions"><button class="btn btn-outline-primary btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Cetak</button><button class="btn btn-outline-secondary btn-sm" onclick="window.renderV52Analytics()">Refresh Analisa</button></div></div>
-      <div class="analytics-filter-note">Periode ${month+1}/${year} · ${fmt(all.length)} baris sumber · ${fmt(monthRows.length)} WO unik bulan berjalan. Jika angka sumber 0, cek kolom tanggal dan data API.</div>
+      <div class="report-heading"><div><h2>Analisa Performansi</h2><p>Rasio PS/RE dan PS MTD khusus NS; pencapaian PS dan kendala mencakup seluruh layanan.</p></div><div class="report-actions"><button class="btn btn-outline-primary btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Cetak</button><button class="btn btn-outline-secondary btn-sm" onclick="window.renderV52Analytics()">Refresh Analisa</button></div></div>
+      <div class="analytics-filter-note">Periode ${String(month+1).padStart(2,'0')}/${year} · Sumber ${fmt(all.length)} baris · NS bulan ini ${fmt(ns.length)} baris · Seluruh layanan bulan ini ${fmt(monthAll.length)} baris.</div>
       <div class="report-kpis analytics-kpis">
-        <div class="report-kpi"><small>RE MTD unik</small><strong>${fmt(reCount)}</strong><em>RE HI + RE KEMARIN, HI prioritas</em></div>
-        <div class="report-kpi"><small>PS selesai MTD</small><strong>${fmt(psCount)}</strong><em>WO unik dengan status PS/Progres</em></div>
-        <div class="report-kpi"><small>Rasio PS / RE</small><strong class="${ratio>=90?'analytics-good':'analytics-bad'}">${ratio.toFixed(1)}%</strong><em>Target minimal 90%</em></div>
-        <div class="report-kpi"><small>Tambahan PS dibutuhkan</small><strong>${fmt(needPS)}</strong><em>Estimasi RE akhir bulan × 90%</em></div>
-        <div class="report-kpi"><small>Rencana PS / hari</small><strong>${fmt(needPerDay)}</strong><em>Sisa ${remaining} hari kalender</em></div>
-        <div class="report-kpi"><small>Forecast PS/RE</small><strong class="${forecastRatio>=90?'analytics-good':'analytics-bad'}">${forecastRatio.toFixed(1)}%</strong><em>Proyeksi berdasarkan rata-rata harian MTD</em></div>
+        <div class="report-kpi"><small>RE HI MTD — NS</small><strong>${fmt(reCount)}</strong><em>Denominator sesuai Performansi Harian V5</em></div>
+        <div class="report-kpi"><small>PS MTD — NS</small><strong>${fmt(psCount)}</strong><em>Status progres AV = PS</em></div>
+        <div class="report-kpi"><small>RASIO PS / RE — NS</small><strong class="${ratio>=90?'analytics-good':'analytics-bad'}">${ratio.toFixed(1)}%</strong><em>Target MTD 90%</em></div>
+        <div class="report-kpi"><small>KEKURANGAN PS — NS</small><strong>${fmt(gapToday)}</strong><em>Untuk 90% dari RE HI aktual MTD</em></div>
+        <div class="report-kpi"><small>RE HI FORECAST — NS</small><strong>${fmt(forecastRE)}</strong><em>Estimasi sampai akhir bulan</em></div>
+        <div class="report-kpi"><small>KEBUTUHAN PS / HARI — NS</small><strong>${fmt(needPerDay)}</strong><em>Sisa ${remaining} hari kalender · forecast ${forecastRatio.toFixed(1)}%</em></div>
       </div>
-      <div class="report-grid">
-        <section class="report-panel"><h3>PS MTD vs Target 90%</h3>${table(['Indikator','Jumlah'],[['PS aktual MTD',fmt(psCount)],['Target PS sampai hari ini (90%)',fmt(psTargetToday)],['Kekurangan terhadap target MTD',fmt(psGapToday)],['Target PS akhir bulan (90%)',fmt(psTargetMonth)],['Kebutuhan PS/hari sisa bulan',fmt(psPerDayRemaining)]])}</section>
-        <section class="report-panel"><h3>Rekap Kendala MTD</h3>${table(['Kategori kendala','WO unik','Persentase'],catCounts)}<p class="report-footnote">Persentase dihitung dari seluruh WO unik MTD, termasuk status belum update.</p></section>
-      </div>
-      <section class="report-panel analytics-wide"><h3>Monitoring Rasio PS / RE Harian</h3><p class="report-footnote">Kolom kumulatif memperlihatkan posisi terhadap target 90%. Tanggal setelah hari ini berisi rencana kebutuhan PS harian agar target akhir bulan tercapai.</p>${table(['Tgl','PS harian','RE harian','Rasio harian','Rasio kumulatif / rencana','Keterangan'],dailyRows,'analytics-daily-table')}</section>
-      <div class="report-grid">
-        <section class="report-panel"><h3>Rasio PS / RE per STO</h3>${table(['STO','PS selesai','Total RE','PS / RE','Target PS/hari'],stoRows)}</section>
-        <section class="report-panel"><h3>Pencapaian PS per STO</h3>${table(['STO','PS aktual MTD','Target MTD 90%','Pencapaian','Rencana PS/hari'],dailyTargetRows)}</section>
-      </div>
-      <section class="report-panel analytics-wide"><h3>Analisa Kendala per Teknisi</h3>${table(['Teknisi','STO','Total WO kendala','Pelanggan','Teknik','Lainnya / belum update'],techRows)}</section>
-      <p class="report-footnote">Target harian dasar: CMI 15, NJG 8, BTJ 10, CLL 8, GNH 2 (total 43). Rencana 90% memakai proyeksi RE berdasarkan rata-rata RE harian MTD. Forecast kalender ini belum mengurangi hari libur atau jadwal kerja efektif.</p>`;
+      <section class="report-panel analytics-wide"><h3>PS MTD vs Target 90% — Khusus Layanan NS</h3>${table(['Indikator','Jumlah'],[['PS aktual MTD',fmt(psCount)],['RE HI aktual MTD',fmt(reCount)],['Target PS MTD (90% × RE HI aktual)',fmt(targetToday)],['Kekurangan PS untuk 90% MTD',fmt(gapToday)],['Estimasi RE HI akhir bulan',fmt(forecastRE)],['Target PS akhir bulan (90%)',fmt(targetPS)],['Kebutuhan PS tambahan',fmt(needPS)],['Rencana PS per hari sisa bulan',fmt(needPerDay)]])}</section>
+      <section class="report-panel analytics-wide"><h3>Monitoring Rasio PS / RE Harian — Khusus Layanan NS</h3><p class="report-footnote">Mengikuti rumus Performansi Harian V5: PS = STATUS progres AV bernilai PS; RE = RE HI kolom A. Rasio = PS ÷ RE HI × 100%. Tanggal mendatang menampilkan target PS harian dan target rasio MTD untuk mengejar 90% di akhir bulan.</p><div class="ratio-heat-wrap"><table class="ratio-heat-table"><thead><tr><th>STO</th>${dayHeaders}<th>MTD</th></tr></thead><tbody>${heatRows.join('')}</tbody></table></div></section>
+      <section class="report-panel analytics-wide"><h3>Rasio PS / RE per STO — Khusus Layanan NS</h3>${table(['STO','PS selesai NS','RE HI NS','PS / RE','Target'],STO.map(sto=>{const p=nsPS.filter(r=>stoOf(r)===sto).length, re=nsRE.filter(r=>stoOf(r)===sto).length;return [sto,fmt(p),fmt(re),`${pct(p,re).toFixed(1)}%`,'90%'];}))}</section>
+      <section class="report-panel analytics-wide"><h3>Pencapaian PS per STO — Seluruh Layanan</h3>${table(['STO','PS aktual MTD (ALL)','Target MTD','Pencapaian','Target PS/hari','Kebutuhan PS/hari sisa'],stoRows)}<p class="report-footnote">PS dihitung dari STATUS progres AV = PS untuk semua layanan. Target STO harian: CMI 15, NJG 8, BTJ 10, CLL 8, GNH 2.</p></section>
+      <section class="report-panel analytics-wide"><h3>Analisa Kendala per Teknisi — Seluruh Layanan</h3>${table(['Teknisi','STO','Total WO kendala','Kendala NS','Kendala layanan lain','% dari seluruh WO MTD'],techRows)}<p class="report-footnote">Kendala dihitung dari STATUS progres AV = KENDALA, mencakup semua layanan. Persentase = WO kendala teknisi ÷ seluruh WO bulan berjalan × 100%.</p></section>
+      <p class="report-footnote">Catatan: perhitungan mengikuti definisi Performansi Harian V5, tanpa deduplikasi tambahan agar angka harian konsisten dengan laporan asal. Forecast memakai rata-rata RE HI per hari kalender yang sudah berjalan.</p>`;
   }
   const previous=window.dashboardSummary;
   window.dashboardSummary=function(){if(typeof previous==='function')previous();render();};
