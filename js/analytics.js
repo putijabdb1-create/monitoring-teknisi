@@ -9,6 +9,7 @@
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const TARGET = { CMI:15, NJG:8, BTJ:10, CLL:8, GNH:2 };
   const STO = Object.keys(TARGET), RATIO_TARGET = 90;
+  let selectedStart='', selectedEnd='';
   const getData = () => {
     try { if (typeof monitoringData !== 'undefined' && Array.isArray(monitoringData)) return monitoringData; } catch (_) {}
     return Array.isArray(window.monitoringData) ? window.monitoringData : [];
@@ -45,6 +46,11 @@
     const year=now.getFullYear(), month=now.getMonth(), elapsed=now.getDate(), daysInMonth=new Date(year,month+1,0).getDate(), remaining=daysInMonth-elapsed;
     const inMonth=r=>{const d=dateOf(r);return d&&d.getFullYear()===year&&d.getMonth()===month;};
     const monthAll=all.filter(inMonth);
+    const availableMonths=[...new Set(all.map(r=>dateOf(r)).filter(Boolean).map(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`))].sort();
+    if(!selectedStart) selectedStart=availableMonths[0]||`${year}-${String(month+1).padStart(2,'0')}`;
+    if(!selectedEnd) selectedEnd=availableMonths[availableMonths.length-1]||selectedStart;
+    const analysisRows=all.filter(r=>{const d=dateOf(r);if(!d)return false;const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;return k>=selectedStart&&k<=selectedEnd;});
+    const analysisNS=analysisRows.filter(isNS), analysisPS=analysisRows.filter(isPS);
     const ns=monthAll.filter(isNS);
     const allPS=monthAll.filter(isPS);
     const nsRE=ns.filter(isRE), nsPS=ns.filter(isPS);
@@ -101,23 +107,26 @@
     const gapToday=Math.max(0,targetToday-psCount);
     // Pencapaian PS per STO: seluruh layanan, target harian STO × kalender berjalan.
     const stoRows=STO.map(sto=>{
-      const done=allPS.filter(r=>stoOf(r)===sto).length;
-      const target=TARGET[sto]*elapsed;
-      const fullMonth=TARGET[sto]*daysInMonth;
+      const done=analysisPS.filter(r=>stoOf(r)===sto).length;
+      const selectedMonthCount=availableMonths.filter(k=>k>=selectedStart&&k<=selectedEnd).length||1;
+      const target=TARGET[sto]*daysInMonth*selectedMonthCount;
+      const fullMonth=target;
       const need=Math.max(0,fullMonth-done);
       return [sto,fmt(done),fmt(target),`${pct(done,target).toFixed(1)}%`,fmt(TARGET[sto]),fmt(remaining?Math.ceil(need/remaining):need)];
     });
     const tech={};
-    monthAll.filter(isKendala).forEach(r=>{
+    analysisRows.filter(isKendala).forEach(r=>{
       const name=String(r.teknisi||'Belum ditentukan').trim()||'Belum ditentukan';
       const sto=stoOf(r);
       tech[name] ||= {sto:sto,total:0,ns:0,other:0};
       tech[name].total++; if(isNS(r))tech[name].ns++;else tech[name].other++;
     });
     const techRows=Object.entries(tech).sort((a,b)=>b[1].total-a[1].total).slice(0,100)
-      .map(([n,v])=>[esc(n),v.sto,fmt(v.total),fmt(v.ns),fmt(v.other),`${pct(v.total,monthAll.length).toFixed(1)}%`]);
+      .map(([n,v])=>[esc(n),v.sto,fmt(v.total),fmt(v.ns),fmt(v.other),`${pct(v.total,analysisRows.length).toFixed(1)}%`]);
+    const monthOptions=availableMonths.map(k=>{const [y,m]=k.split('-').map(Number);return `<option value="${k}">${new Date(y,m-1,1).toLocaleString('id-ID',{month:'long',year:'numeric'})}</option>`;}).join('');
     root.innerHTML=`
-      <div class="report-heading"><div><h2>Analisa Performansi</h2><p>Rasio PS/RE dan PS MTD khusus NS; pencapaian PS dan kendala mencakup seluruh layanan.</p></div><div class="report-actions"><button class="btn btn-outline-primary btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> Cetak</button><button class="btn btn-outline-secondary btn-sm" onclick="window.renderV52Analytics()">Refresh Analisa</button></div></div>
+      <div class="report-heading"><div><h2>Analisa Performansi</h2><p>Rasio PS/RE dan PS MTD khusus NS; pencapaian PS dan kendala mencakup seluruh layanan.</p></div><div class="report-actions"><button class="btn btn-outline-primary btn-sm" onclick="window.copyV52AnalyticsImage()"><i class="bi bi-clipboard-image"></i> Copy Image</button><button class="btn btn-outline-success btn-sm" onclick="window.downloadV52Analytics()"><i class="bi bi-download"></i> Download CSV</button><button class="btn btn-outline-secondary btn-sm" onclick="window.print()">Cetak</button></div></div>
+      <div class="analytics-rangebar"><label>Dari bulan <select id="analyticsMonthStart">${monthOptions}</select></label><label>Sampai bulan <select id="analyticsMonthEnd">${monthOptions}</select></label><button class="btn btn-primary btn-sm" id="analyticsApplyRange">Tampilkan</button><span>Data tabel: ${selectedStart} s.d. ${selectedEnd}</span></div>
       <div class="analytics-filter-note">Periode ${String(month+1).padStart(2,'0')}/${year} · Sumber ${fmt(all.length)} baris · NS bulan ini ${fmt(ns.length)} baris · Seluruh layanan bulan ini ${fmt(monthAll.length)} baris.</div>
       <div class="report-kpis analytics-kpis">
         <div class="report-kpi"><small>RE HI MTD — NS</small><strong>${fmt(reCount)}</strong><em>Denominator sesuai Performansi Harian V5</em></div>
@@ -129,13 +138,45 @@
       </div>
       <section class="report-panel analytics-wide"><h3>PS MTD vs Target 90% — Khusus Layanan NS</h3>${table(['Indikator','Jumlah'],[['PS aktual MTD',fmt(psCount)],['RE HI aktual MTD',fmt(reCount)],['Target PS MTD (90% × RE HI aktual)',fmt(targetToday)],['Kekurangan PS untuk 90% MTD',fmt(gapToday)],['Estimasi RE HI akhir bulan',fmt(forecastRE)],['Target PS akhir bulan (90%)',fmt(targetPS)],['Kebutuhan PS tambahan',fmt(needPS)],['Rencana PS per hari sisa bulan',fmt(needPerDay)]])}</section>
       <section class="report-panel analytics-wide"><h3>Monitoring Rasio PS / RE Harian — Khusus Layanan NS</h3><p class="report-footnote">Mengikuti rumus Performansi Harian V5: PS = STATUS progres AV bernilai PS; RE = RE HI kolom A. Rasio = PS ÷ RE HI × 100%. Tanggal mendatang menampilkan target PS harian dan target rasio MTD untuk mengejar 90% di akhir bulan.</p><div class="ratio-heat-wrap"><table class="ratio-heat-table"><thead><tr><th>STO</th>${dayHeaders}<th>MTD</th></tr></thead><tbody>${heatRows.join('')}</tbody></table></div></section>
-      <section class="report-panel analytics-wide"><h3>Rasio PS / RE per STO — Khusus Layanan NS</h3>${table(['STO','PS selesai NS','RE HI NS','PS / RE','Target'],STO.map(sto=>{const p=nsPS.filter(r=>stoOf(r)===sto).length, re=nsRE.filter(r=>stoOf(r)===sto).length;return [sto,fmt(p),fmt(re),`${pct(p,re).toFixed(1)}%`,'90%'];}))}</section>
+      <section class="report-panel analytics-wide"><h3>Rasio PS / RE per STO — Khusus Layanan NS</h3>${table(['STO','PS selesai NS','RE HI NS','PS / RE','Target'],STO.map(sto=>{const p=analysisNS.filter(r=>stoOf(r)===sto&&isPS(r)).length, re=analysisNS.filter(r=>stoOf(r)===sto&&isRE(r)).length;return [sto,fmt(p),fmt(re),`${pct(p,re).toFixed(1)}%`,'90%'];}))}</section>
       <section class="report-panel analytics-wide"><h3>Pencapaian PS per STO — Seluruh Layanan</h3>${table(['STO','PS aktual MTD (ALL)','Target MTD','Pencapaian','Target PS/hari','Kebutuhan PS/hari sisa'],stoRows)}<p class="report-footnote">PS dihitung dari STATUS progres AV = PS untuk semua layanan. Target STO harian: CMI 15, NJG 8, BTJ 10, CLL 8, GNH 2.</p></section>
       <section class="report-panel analytics-wide"><h3>Analisa Kendala per Teknisi — Seluruh Layanan</h3>${table(['Teknisi','STO','Total WO kendala','Kendala NS','Kendala layanan lain','% dari seluruh WO MTD'],techRows)}<p class="report-footnote">Kendala dihitung dari STATUS progres AV = KENDALA, mencakup semua layanan. Persentase = WO kendala teknisi ÷ seluruh WO bulan berjalan × 100%.</p></section>
       <p class="report-footnote">Catatan: perhitungan mengikuti definisi Performansi Harian V5, tanpa deduplikasi tambahan agar angka harian konsisten dengan laporan asal. Forecast memakai rata-rata RE HI per hari kalender yang sudah berjalan.</p>`;
+    const startEl=$('analyticsMonthStart'), endEl=$('analyticsMonthEnd');
+    if(startEl)startEl.value=selectedStart;
+    if(endEl)endEl.value=selectedEnd;
+    const apply=$('analyticsApplyRange');
+    if(apply)apply.onclick=()=>{selectedStart=startEl.value;selectedEnd=endEl.value;if(selectedStart>selectedEnd){const t=selectedStart;selectedStart=selectedEnd;selectedEnd=t;}render();};
   }
+
+  async function copyV52Image(){
+    const target=$('analyticsReport');
+    if(!target||!window.html2canvas){alert('Fitur gambar belum tersedia.');return;}
+    const canvas=await html2canvas(target,{scale:2,backgroundColor:'#fff',useCORS:true});
+    canvas.toBlob(async blob=>{
+      try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);alert('Gambar berhasil disalin.');}
+      catch(e){const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='Analisa_Performansi.png';a.click();}
+    });
+  }
+  function downloadV52CSV(){
+    const rows=[['Bagian','STO/Teknisi','PS/Kendala','RE/Total','Rasio']];
+    const selected=getData().filter(r=>{const d=dateOf(r);if(!d)return false;const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;return k>=selectedStart&&k<=selectedEnd;});
+    STO.forEach(sto=>{
+      const n=selected.filter(r=>isNS(r)&&stoOf(r)===sto),p=n.filter(isPS).length,re=n.filter(isRE).length;
+      rows.push(['Rasio PS/RE NS',sto,p,re,pct(p,re).toFixed(1)+'%']);
+      rows.push(['Pencapaian PS ALL',sto,selected.filter(r=>stoOf(r)===sto&&isPS(r)).length,'','']);
+    });
+    const tech={};selected.filter(isKendala).forEach(r=>{const n=r.teknisi||'Belum ditentukan';tech[n]=(tech[n]||0)+1;});
+    Object.entries(tech).sort((a,b)=>b[1]-a[1]).forEach(([n,v])=>rows.push(['Kendala Teknisi ALL',n,v,'','']));
+    const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+    const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='Analisa_Performansi.csv';a.click();URL.revokeObjectURL(url);
+  }
+
   const previous=window.dashboardSummary;
   window.dashboardSummary=function(){if(typeof previous==='function')previous();render();};
   document.addEventListener('DOMContentLoaded',render);
   window.renderV52Analytics=render;
+  window.copyV52AnalyticsImage=copyV52Image;
+  window.downloadV52Analytics=downloadV52CSV;
 })();
