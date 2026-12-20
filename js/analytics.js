@@ -72,27 +72,28 @@
     stoList.forEach(sto=>{
       const metrics=stoDailyMetrics(sto);
       const sumRE=metrics.reduce((a,x)=>a+x.re,0), sumPS=metrics.reduce((a,x)=>a+x.ps,0);
-      const avg=elapsed?sumRE/elapsed:0;
-      const estRE=sumRE+avg*remaining;
-      const totalTargetPS=Math.ceil(estRE*RATIO_TARGET/100);
-      const planPS=Math.max(0,totalTargetPS-sumPS);
-      const perDay=remaining?Math.ceil(planPS/remaining):planPS;
+      const avgREPerDay=elapsed?sumRE/elapsed:0;
+      const estRemainingRE=avgREPerDay*remaining;
+      const forecastRE=sumRE+estRemainingRE;
+      const targetFinalPS=Math.ceil(forecastRE*RATIO_TARGET/100);
+      const requiredFuturePS=Math.max(0,targetFinalPS-sumPS);
+      const requiredPSPerDay=remaining?Math.ceil(requiredFuturePS/remaining):0;
+      const requiredDailyRatio=avgREPerDay>0?requiredPSPerDay/avgREPerDay*100:0;
       let cumPS=0,cumRE=0;
       const cells=metrics.map(m=>{
         cumPS+=m.ps;cumRE+=m.re;
         const p=pct(m.ps,m.re);
         const color=p>=90?'good':p>=80?'warn':'bad';
-        return `<td><div class="ratio-cell ${color}"><strong>${p.toFixed(1)}%</strong><small>${fmt(m.ps)}/${fmt(m.re)}</small></div></td>`;
+        return `<td><div class="ratio-cell ${color}" title="Aktual PS ${fmt(m.ps)} / RE ${fmt(m.re)}"><strong>${p.toFixed(1)}%</strong><small>${fmt(m.ps)}/${fmt(m.re)}</small></div></td>`;
       });
       for(let day=elapsed+1;day<=daysInMonth;day++){
-        const futureRE=avg;
-        const futurePS=perDay;
-        cumRE+=futureRE;cumPS+=futurePS;
-        const p=pct(cumPS,cumRE);
-        const color=p>=90?'good':p>=80?'warn':'bad';
-        cells.push(`<td><div class="ratio-cell future ${color}"><strong>${p.toFixed(1)}%</strong><small>${fmt(futurePS)}/${fmt(futureRE)}</small></div></td>`);
+        const futureRE=avgREPerDay;
+        const futurePS=requiredPSPerDay;
+        const color=requiredDailyRatio>=90?'good':requiredDailyRatio>=80?'warn':'bad';
+        cells.push(`<td><div class="ratio-cell future ${color}" title="Target harian agar target akhir bulan 90% tercapai"><strong>${requiredDailyRatio.toFixed(1)}%</strong><small>${fmt(futurePS)}/${fmt(futureRE)}</small><em class="ratio-target-tag">TARGET</em></div></td>`);
       }
-      heatRows.push(`<tr><th class="ratio-sto">${sto==='TOTAL'?'TOTAL BRANCH':esc(sto)}</th>${cells.join('')}<td><div class="ratio-cell mtd ${pct(sumPS,sumRE)>=90?'good':pct(sumPS,sumRE)>=80?'warn':'bad'}"><strong>${pct(sumPS,sumRE).toFixed(1)}%</strong><small>${fmt(sumPS)}/${fmt(sumRE)}</small></div><small class="ratio-plan">Plan sisa: ${fmt(perDay)} PS/hari</small></td></tr>`);
+      const mtdRatio=pct(sumPS,sumRE);
+      heatRows.push(`<tr><th class="ratio-sto">${sto==='TOTAL'?'TOTAL SA CIMAHI':esc(sto)}</th>${cells.join('')}<td><div class="ratio-cell mtd ${mtdRatio>=90?'good':mtdRatio>=80?'warn':'bad'}"><strong>${mtdRatio.toFixed(1)}%</strong><small>${fmt(sumPS)}/${fmt(sumRE)}</small></div><small class="ratio-plan">Target sisa: ${fmt(requiredPSPerDay)} PS/hari · ${requiredDailyRatio.toFixed(1)}%/hari</small></td></tr>`);
     });
     const dayHeaders=Array.from({length:daysInMonth},(_,i)=>`<th>${String(i+1).padStart(2,'0')} ${new Date(year,month,i+1).toLocaleString('id-ID',{month:'short'})}</th>`).join('');
     // PS MTD vs target 90% khusus NS, memakai denominator RE HI seperti Performansi Harian.
