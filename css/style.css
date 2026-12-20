@@ -903,3 +903,6 @@ ACTIVE FILTER
 .ratio-heat-table tbody td:last-child{min-width:84px;width:84px;max-width:84px;padding:2px 4px}
 .ratio-heat-table tbody td:last-child .ratio-cell{min-width:72px}
 .ratio-heat-table .ratio-plan{font-size:8px;line-height:1.2;white-space:normal;text-align:center}
+
+.ratio-target-tag{font-size:7px;font-weight:800;letter-spacing:.25px;font-style:normal;color:#475569;margin-top:2px}
+.ratio-cell.future{min-height:43px;border-style:dashed}
