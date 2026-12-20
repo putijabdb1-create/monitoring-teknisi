@@ -2,13 +2,11 @@
    PT PUTRA TIMUR JAYA
    MONITORING TEKNISI V5
 ======================================================= */
-
 *{
     margin:0;
     padding:0;
     box-sizing:border-box;
 }
-
 html,body{
     width:100%;
     height:100%;
@@ -16,18 +14,15 @@ html,body{
     font-family:'Segoe UI',sans-serif;
     background:#eef2f6;
 }
-
 body{
     color:#222;
 }
-
 .app{
     width:100%;
     height:100vh;
     display:flex;
     flex-direction:column;
 }
-
 /* =======================================================
    TOPBAR
 ======================================================= */
@@ -49,7 +44,6 @@ body{
     padding:0 25px;
 
     box-shadow:0 4px 10px rgba(0,0,0,.15);
-
 }
 
 .logo-area{
@@ -107,7 +101,6 @@ body{
     font-size:14px;
 
 }
-
 /* =======================================================
    CARD
 ======================================================= */
