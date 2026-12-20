@@ -36,6 +36,12 @@
   const isPS = r => progressOf(r) === 'PS';
   const isRE = r => reOf(r) === 'RE HI'; // mengikuti rumus Performansi Harian V5: denominator RE HI
   const isKendala = r => progressOf(r) === 'KENDALA';
+  // Kolom AF (row.status) adalah sumber jenis kendala.
+  const statusAF = r => norm(r.status ?? r.status_bima ?? r.AF);
+  const CUSTOMER_CAUSES = ['IZIN BREKET','RESCHEDULE BESOK','RESCHEDULE BESOK 2 HARI','BATAL','DOUBLE INPUT','PENDING','CP RNA','GANTI PAKET','INDIKASI CABUT PASANG','SALAH TAGGING'];
+  const TECH_CAUSES = ['ODP FULL','ODP JAUH','ODP BELUM GOLIVE','KENDALA JALUR','TIDAK ADA ODP'];
+  const PS_STATUSES = ['ACTCOMP','CONFIG','COMPLETED (PS)','SUDAH TARIK','TARIK DC','PS','COMPLETED'];
+  const causeCategory = s => CUSTOMER_CAUSES.includes(s)?'PELANGGAN':TECH_CAUSES.includes(s)?'TEKNIK':(!s||PS_STATUSES.includes(s))?'': 'LAINNYA';
   const fmt=n=>Math.round(n||0).toLocaleString('id-ID');
   const pct=(n,d)=>d?n/d*100:0;
   const table=(headers,rows,cls='')=>`<div class="report-table-wrap"><table class="report-table ${cls}"><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${headers.length}">Belum ada data pada periode ini.</td></tr>`}</tbody></table></div>`;
@@ -114,15 +120,25 @@
       const need=Math.max(0,fullMonth-done);
       return [sto,fmt(done),fmt(target),`${pct(done,target).toFixed(1)}%`,fmt(TARGET[sto]),fmt(remaining?Math.ceil(need/remaining):need)];
     });
-    const tech={};
-    analysisRows.filter(isKendala).forEach(r=>{
-      const name=String(r.teknisi||'Belum ditentukan').trim()||'Belum ditentukan';
-      const sto=stoOf(r);
-      tech[name] ||= {sto:sto,total:0,ns:0,other:0};
-      tech[name].total++; if(isNS(r))tech[name].ns++;else tech[name].other++;
+    const causeRows=analysisRows.map(r=>({...r,_cause:statusAF(r),_category:causeCategory(statusAF(r))}))
+      .filter(r=>r._category);
+    const causeGroups=[
+      {key:'PELANGGAN',title:'Kendala Pelanggan',icon:'bi-person-exclamation',causes:CUSTOMER_CAUSES,color:'customer'},
+      {key:'TEKNIK',title:'Kendala Teknik',icon:'bi-tools',causes:TECH_CAUSES,color:'technical'},
+      {key:'LAINNYA',title:'Kendala Lainnya',icon:'bi-clock-history',causes:[...new Set(causeRows.filter(r=>r._category==='LAINNYA').map(r=>r._cause))].sort(),color:'other'}
+    ];
+    const causeStats=causeGroups.map(group=>{
+      const records=causeRows.filter(r=>r._category===group.key);
+      const counts=group.causes.map(cause=>({cause,count:records.filter(r=>r._cause===cause).length}))
+        .filter(x=>x.count>0).sort((a,b)=>b.count-a.count);
+      return {...group,total:records.length,counts,records};
     });
-    const techRows=Object.entries(tech).sort((a,b)=>b[1].total-a[1].total).slice(0,100)
-      .map(([n,v])=>[esc(n),v.sto,fmt(v.total),fmt(v.ns),fmt(v.other),`${pct(v.total,analysisRows.length).toFixed(1)}%`]);
+    const causeTotal=causeRows.length;
+    const causeCards=causeStats.map(g=>`
+      <div class="cause-card ${g.color}">
+        <div class="cause-card-head"><span class="cause-icon"><i class="bi ${g.icon}"></i></span><div class="cause-card-name"><strong>${g.title}</strong><small>${g.counts.length} jenis kendala</small></div><div class="cause-card-total"><strong>${fmt(g.total)}</strong><small>${pct(g.total,causeTotal).toFixed(1)}%</small></div></div>
+        <div class="cause-list">${g.counts.length?g.counts.map(x=>`<div class="cause-item"><span>${esc(x.cause)}</span><button type="button" class="cause-count" data-cause="${esc(x.cause)}" data-category="${g.key}">${fmt(x.count)}</button><small>${pct(x.count,g.total).toFixed(1)}%</small></div>`).join(''):'<div class="cause-empty">Tidak ada data pada kategori ini.</div>'}</div>
+      </div>`).join('');
     const monthOptions=availableMonths.map(k=>{const [y,m]=k.split('-').map(Number);return `<option value="${k}">${new Date(y,m-1,1).toLocaleString('id-ID',{month:'long',year:'numeric'})}</option>`;}).join('');
     root.innerHTML=`
       <div class="report-heading"><div><h2>Analisa Performansi</h2><p>Rasio PS/RE dan PS MTD khusus NS; pencapaian PS dan kendala mencakup seluruh layanan.</p></div><div class="report-actions"><button class="btn btn-outline-primary btn-sm" onclick="window.copyV52AnalyticsImage()"><i class="bi bi-clipboard-image"></i> Copy Image</button><button class="btn btn-outline-success btn-sm" onclick="window.downloadV52Analytics()"><i class="bi bi-download"></i> Download CSV</button><button class="btn btn-outline-secondary btn-sm" onclick="window.print()">Cetak</button></div></div>
@@ -140,8 +156,23 @@
       <section class="report-panel analytics-wide"><h3>Monitoring Rasio PS / RE Harian — Khusus Layanan NS</h3><p class="report-footnote">Mengikuti rumus Performansi Harian V5: PS = STATUS progres AV bernilai PS; RE = RE HI kolom A. Rasio = PS ÷ RE HI × 100%. Tanggal mendatang menampilkan target PS harian dan target rasio MTD untuk mengejar 90% di akhir bulan.</p><div class="ratio-heat-wrap"><table class="ratio-heat-table"><thead><tr><th>STO</th>${dayHeaders}<th>MTD</th></tr></thead><tbody>${heatRows.join('')}</tbody></table></div></section>
       <section class="report-panel analytics-wide"><h3>Rasio PS / RE per STO — Khusus Layanan NS</h3>${table(['STO','PS selesai NS','RE HI NS','PS / RE','Target'],STO.map(sto=>{const p=analysisNS.filter(r=>stoOf(r)===sto&&isPS(r)).length, re=analysisNS.filter(r=>stoOf(r)===sto&&isRE(r)).length;return [sto,fmt(p),fmt(re),`${pct(p,re).toFixed(1)}%`,'90%'];}))}</section>
       <section class="report-panel analytics-wide"><h3>Pencapaian PS per STO — Seluruh Layanan</h3>${table(['STO','PS aktual MTD (ALL)','Target MTD','Pencapaian','Target PS/hari','Kebutuhan PS/hari sisa'],stoRows)}<p class="report-footnote">PS dihitung dari STATUS progres AV = PS untuk semua layanan. Target STO harian: CMI 15, NJG 8, BTJ 10, CLL 8, GNH 2.</p></section>
-      <section class="report-panel analytics-wide"><h3>Analisa Kendala per Teknisi — Seluruh Layanan</h3>${table(['Teknisi','STO','Total WO kendala','Kendala NS','Kendala layanan lain','% dari seluruh WO MTD'],techRows)}<p class="report-footnote">Kendala dihitung dari STATUS progres AV = KENDALA, mencakup semua layanan. Persentase = WO kendala teknisi ÷ seluruh WO bulan berjalan × 100%.</p></section>
+      <section class="report-panel analytics-wide"><div class="cause-section-heading"><div><h3>Analisa Kendala — Seluruh Layanan</h3><p>Jenis kendala dibaca dari kolom AF. Klik angka untuk melihat rincian WO.</p></div><strong class="cause-total-badge">${fmt(causeTotal)} WO</strong></div><div class="cause-grid">${causeCards}</div><div id="causeDetail" class="cause-detail" hidden></div><p class="report-footnote">Klasifikasi: Kendala Pelanggan dan Kendala Teknik mengikuti daftar status yang disepakati. Kendala Lainnya menampung status AF lain yang bukan status PS/selesai dan bukan status kosong.</p></section>
       <p class="report-footnote">Catatan: perhitungan mengikuti definisi Performansi Harian V5, tanpa deduplikasi tambahan agar angka harian konsisten dengan laporan asal. Forecast memakai rata-rata RE HI per hari kalender yang sudah berjalan.</p>`;
+    const detailBox=$('causeDetail');
+    root.querySelectorAll('.cause-count').forEach(btn=>{
+      btn.onclick=()=>{
+        const cause=btn.dataset.cause;
+        const records=causeRows.filter(r=>r._cause===cause);
+        const detailRows=records.map(r=>[
+          esc(r.wo||'-'),esc(r.sc||'-'),esc(stoOf(r)),esc(r.teknisi||'-'),
+          esc(r.layanan||'-'),esc(r.odp||'-'),esc(r.keterangan||'-'),esc(dateOf(r)?dayKey(dateOf(r)):'-')
+        ]);
+        detailBox.hidden=false;
+        detailBox.innerHTML=`<div class="cause-detail-head"><div><strong>Rincian Kendala: ${esc(cause)}</strong><small>${fmt(records.length)} WO · Rentang ${selectedStart} s.d. ${selectedEnd}</small></div><button type="button" class="btn btn-sm btn-outline-secondary" id="closeCauseDetail">Tutup</button></div>${table(['WO','SC','STO','Teknisi','Layanan','ODP','Keterangan','Tanggal'],detailRows,'cause-detail-table')}`;
+        $('closeCauseDetail').onclick=()=>{detailBox.hidden=true;detailBox.innerHTML='';};
+        detailBox.scrollIntoView({behavior:'smooth',block:'nearest'});
+      };
+    });
     const startEl=$('analyticsMonthStart'), endEl=$('analyticsMonthEnd');
     if(startEl)startEl.value=selectedStart;
     if(endEl)endEl.value=selectedEnd;
@@ -166,8 +197,7 @@
       rows.push(['Rasio PS/RE NS',sto,p,re,pct(p,re).toFixed(1)+'%']);
       rows.push(['Pencapaian PS ALL',sto,selected.filter(r=>stoOf(r)===sto&&isPS(r)).length,'','']);
     });
-    const tech={};selected.filter(isKendala).forEach(r=>{const n=r.teknisi||'Belum ditentukan';tech[n]=(tech[n]||0)+1;});
-    Object.entries(tech).sort((a,b)=>b[1]-a[1]).forEach(([n,v])=>rows.push(['Kendala Teknisi ALL',n,v,'','']));
+    selected.forEach(r=>{const cause=statusAF(r),cat=causeCategory(cause);if(cat)rows.push(['Kendala '+cat+' ALL',cause,1,r.wo||'',r.teknisi||'']);});
     const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
     const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download='Analisa_Performansi.csv';a.click();URL.revokeObjectURL(url);
