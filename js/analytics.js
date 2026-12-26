@@ -150,6 +150,7 @@
       const need=Math.max(0,fullMonth-done);
       return [sto,fmt(done),fmt(target),`${pct(done,target).toFixed(1)}%`,fmt(TARGET[sto]),fmt(remaining?Math.ceil(need/remaining):need)];
     });
+    // Deduplikasi hanya untuk Analisa Kendala; laporan performansi lain tetap memakai data asli.
     const causeRows=latestByWO(analysisRows)
       .map(r=>({...r,_cause:statusAF(r),_category:causeCategory(statusAF(r))}))
       .filter(r=>r._category);
@@ -188,7 +189,7 @@
       <section class="report-panel analytics-wide"><h3>Rasio PS / RE per STO — Khusus Layanan NS</h3>${table(['STO','PS selesai NS','RE HI NS','PS / RE','Target'],STO.map(sto=>{const p=analysisNS.filter(r=>stoOf(r)===sto&&isPS(r)).length, re=analysisNS.filter(r=>stoOf(r)===sto&&isRE(r)).length;return [sto,fmt(p),fmt(re),`${pct(p,re).toFixed(1)}%`,'90%'];}))}</section>
       <section class="report-panel analytics-wide"><h3>Pencapaian PS per STO — Seluruh Layanan</h3>${table(['STO','PS aktual MTD (ALL)','Target MTD','Pencapaian','Target PS/hari','Kebutuhan PS/hari sisa'],stoRows)}<p class="report-footnote">PS dihitung dari STATUS progres AV = PS untuk semua layanan. Target STO harian: CMI 15, NJG 8, BTJ 10, CLL 8, GNH 2.</p></section>
       <section class="report-panel analytics-wide"><div class="cause-section-heading"><div><h3>Analisa Kendala — Seluruh Layanan</h3><p>Jenis kendala dibaca dari kolom AF. Klik angka untuk melihat rincian WO.</p></div><strong class="cause-total-badge">${fmt(causeTotal)} WO</strong></div><div class="cause-grid">${causeCards}</div><div id="causeDetail" class="cause-detail" hidden></div><p class="report-footnote">Klasifikasi: Kendala Pelanggan dan Kendala Teknik mengikuti daftar status yang disepakati. Kendala Lainnya menampung status AF lain yang bukan status PS/selesai dan bukan status kosong.</p></section>
-      <p class="report-footnote">Catatan: perhitungan mengikuti definisi Performansi Harian V5, tanpa deduplikasi tambahan agar angka harian konsisten dengan laporan asal. Forecast memakai rata-rata RE HI per hari kalender yang sudah berjalan.</p>`;
+      <p class="report-footnote">Catatan: deduplikasi hanya diterapkan pada Analisa Kendala berdasarkan WO dan Date Created terbaru. Perhitungan performansi lainnya tetap menggunakan seluruh data seperti sebelumnya. Forecast memakai rata-rata RE HI per hari kalender yang sudah berjalan.</p>`;
     const detailBox=$('causeDetail');
     root.querySelectorAll('.cause-count').forEach(btn=>{
       btn.onclick=()=>{
@@ -196,7 +197,7 @@
         const records=causeRows.filter(r=>r._cause===cause);
         const detailRows=records.map(r=>[
           esc(r.wo||'-'),esc(r.sc||'-'),esc(stoOf(r)),esc(r.teknisi||'-'),
-          esc(r.layanan||'-'),esc(r.odp||'-'),esc(r.keterangan||'-'),esc(dateOf(r)?dayKey(dateOf(r)):'-')
+          esc(r.layanan||'-'),esc(r.odp||'-'),esc(r.keterangan ?? r.KETERANGAN ?? r.AG ?? '-') ,esc(dateOf(r)?dayKey(dateOf(r)):'-')
         ]);
         detailBox.hidden=false;
         detailBox.innerHTML=`<div class="cause-detail-head"><div><strong>Rincian Kendala: ${esc(cause)}</strong><small>${fmt(records.length)} WO · Rentang ${selectedStart} s.d. ${selectedEnd}</small></div><button type="button" class="btn btn-sm btn-outline-secondary" id="closeCauseDetail">Tutup</button></div>${table(['WO','SC','STO','Teknisi','Layanan','ODP','Keterangan','Tanggal'],detailRows,'cause-detail-table')}`;
