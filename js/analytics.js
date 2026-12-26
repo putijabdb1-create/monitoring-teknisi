@@ -25,6 +25,36 @@
     const d=new Date(s); return Number.isNaN(d.getTime())?null:new Date(d.getFullYear(),d.getMonth(),d.getDate());
   };
   const dateOf = r => asDate(r.tanggal ?? r.tglOrder ?? r.tanggalOrder ?? r.TANGGAL ?? r['TANGGAL ORDER'] ?? r.date);
+  // Waktu pembaruan baris: prioritaskan Date Created, fallback ke tanggal order.
+  const createdTimeOf = r => {
+    const v = r.created ?? r.dateCreated ?? r.date_created ?? r['Date Created'];
+    if (v instanceof Date && !Number.isNaN(v.getTime())) return v.getTime();
+    if (typeof v === 'number' && v > 0) {
+      // Google Sheets serial date atau Unix timestamp.
+      return v > 1e11 ? v : (v > 20000 ? (v - 25569) * 86400000 : v);
+    }
+    if (v != null && String(v).trim() !== '') {
+      const t = new Date(v).getTime();
+      if (Number.isFinite(t)) return t;
+    }
+    const d = dateOf(r);
+    return d ? d.getTime() : -Infinity;
+  };
+
+  // Satu WO hanya ditampilkan sekali; gunakan seluruh data dari baris Date Created terbaru.
+  const latestByWO = rows => {
+    const picked = new Map();
+    rows.forEach((r, index) => {
+      const wo = String(r.wo ?? r.workOrderNumber ?? '').trim();
+      const key = wo ? wo.toUpperCase() : `__ROW_${index}`;
+      const current = picked.get(key);
+      const stamp = createdTimeOf(r);
+      if (!current || stamp >= current.stamp) {
+        picked.set(key, { row: r, stamp });
+      }
+    });
+    return [...picked.values()].map(x => x.row);
+  };
   const dayKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   const isNS = r => norm(r.layanan ?? r.service ?? r.productName) === 'NS';
   const reOf = r => norm(r.reStatus ?? r.re ?? r.statusRE ?? r.RE_STATUS);
@@ -120,7 +150,8 @@
       const need=Math.max(0,fullMonth-done);
       return [sto,fmt(done),fmt(target),`${pct(done,target).toFixed(1)}%`,fmt(TARGET[sto]),fmt(remaining?Math.ceil(need/remaining):need)];
     });
-    const causeRows=analysisRows.map(r=>({...r,_cause:statusAF(r),_category:causeCategory(statusAF(r))}))
+    const causeRows=latestByWO(analysisRows)
+      .map(r=>({...r,_cause:statusAF(r),_category:causeCategory(statusAF(r))}))
       .filter(r=>r._category);
     const causeGroups=[
       {key:'PELANGGAN',title:'Kendala Pelanggan',icon:'bi-person-exclamation',causes:CUSTOMER_CAUSES,color:'customer'},
@@ -197,7 +228,10 @@
       rows.push(['Rasio PS/RE NS',sto,p,re,pct(p,re).toFixed(1)+'%']);
       rows.push(['Pencapaian PS ALL',sto,selected.filter(r=>stoOf(r)===sto&&isPS(r)).length,'','']);
     });
-    selected.forEach(r=>{const cause=statusAF(r),cat=causeCategory(cause);if(cat)rows.push(['Kendala '+cat+' ALL',cause,1,r.wo||'',r.teknisi||'']);});
+    latestByWO(selected)
+      .map(r=>({...r,_cause:statusAF(r),_category:causeCategory(statusAF(r))}))
+      .filter(r=>r._category)
+      .forEach(r=>{rows.push(['Kendala '+r._category+' ALL',r._cause,1,r.wo||'',r.teknisi||'']);});
     const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
     const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download='Analisa_Performansi.csv';a.click();URL.revokeObjectURL(url);
