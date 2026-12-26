@@ -251,7 +251,22 @@ function buildWOList(){
                         onchange="toggleWO(${row.index},this.checked)"
                     >
 
-                    ${row.wo || "-"}
+                    <button
+                        type="button"
+                        onclick="showDetail(${row.index}, false)"
+                        style="
+                            border:0;
+                            background:transparent;
+                            color:#1d4ed8;
+                            font-weight:600;
+                            padding:2px 4px;
+                            text-align:left;
+                            cursor:pointer;
+                            text-decoration:underline;
+                        "
+                        title="Klik untuk melihat detail WO">
+                        ${row.wo || "-"}
+                    </button>
 
                 </label>
 
