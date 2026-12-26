@@ -307,7 +307,7 @@ function drawMarkers(){
 // DETAIL WO
 //=======================================
 
-function showDetail(index){
+function showDetail(index, focusMap = true){
 
     const row = monitoringData[index];
 
@@ -342,6 +342,14 @@ function showDetail(index){
                 <th>Teknisi</th>
 
                 <td>${row.teknisi || "-"}</td>
+
+            </tr>
+
+            <tr>
+
+                <th>Layanan</th>
+
+                <td>${row.layanan || "-"}</td>
 
             </tr>
 
@@ -417,6 +425,9 @@ function showDetail(index){
 
     `;
 
+
+    // Klik WO dari daftar hanya membuka detail; tidak memaksa peta berpindah.
+    if(!focusMap) return;
 
     if(row.lat === null || row.lat === undefined || row.lat === "" ||
        row.lng === null || row.lng === undefined || row.lng === ""){
