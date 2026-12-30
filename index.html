@@ -383,7 +383,6 @@
         if (icon) icon.className = dark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
         if (label) label.textContent = dark ? 'Light Mode' : 'Dark Mode';
     }
-
     let saved = 'light';
     try { saved = localStorage.getItem(KEY) || 'light'; } catch (e) {}
     applyTheme(saved === 'dark' ? 'dark' : 'light');
@@ -397,7 +396,6 @@
     }
 })();
 </script>
-
 </body>
 
 </html>
