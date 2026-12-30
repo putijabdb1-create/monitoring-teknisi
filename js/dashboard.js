@@ -451,51 +451,187 @@
     }).sort((a, b) => AREA_ORDER.indexOf(a.area) - AREA_ORDER.indexOf(b.area) || a.name.localeCompare(b.name));
   }
 
+
+  // ------------------------------------------------------------
+  // PRODUKTIVITAS BERDASARKAN POIN PS
+  // Hanya teknisi/team dengan nama diawali PTJ.
+  // Poin layanan: HSI/NS/PDA/VULA/WMS = 1; MO/ORBIT = 0,25.
+  // Poin team dibagi rata ke jumlah nama yang dipisahkan tanda &.
+  // ------------------------------------------------------------
+  const SERVICE_POINTS = {
+    HSI: 1, NS: 1, PDA: 1, VULA: 1, WMS: 1,
+    MO: 0.25, ORBIT: 0.25
+  };
+
+  function productivityDate(value) {
+    if (value instanceof Date && !Number.isNaN(value.getTime())) {
+      return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+    }
+    const raw = String(value == null ? '' : value).trim();
+    if (!raw) return null;
+    let match = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+    match = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    if (match) return new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+    const parsed = new Date(raw);
+    return Number.isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  }
+
+  const dateKey = date => date ? `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}` : '';
+  const displayDate = key => {
+    const d = productivityDate(key);
+    return d ? d.toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' }) : key;
+  };
+  const pointFmt = value => Number(value || 0).toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+  function getServicePoints(row) {
+    const service = norm(serviceLabel(row)).replace(/\s+/g, ' ');
+    return Object.prototype.hasOwnProperty.call(SERVICE_POINTS, service) ? SERVICE_POINTS[service] : 0;
+  }
+
+  function getTeamMembers(rawName) {
+    return String(rawName || '').trim().split('&').map((name, index) => {
+      let clean = name.trim();
+      if (index > 0) clean = clean.replace(/^PTJ\s*/i, '');
+      return clean;
+    }).filter(Boolean);
+  }
+
   function renderProductivity() {
-    const data = rows();
-    const records = makeTechRecords(data);
-    const byArea = groupBy(records, record => record.area);
-    const unmappedCount = count(data, row => getAreaFromSto(getSto(row)) === 'TIDAK TERPETAKAN');
-    const allPs = sum(records, 'ps');
-    const allEstimate = sum(records, 'estimasi');
-    const allKendala = sum(records, 'kendala');
-    const allSisa = sum(records, 'sisa');
-    const allBelum = sum(records, 'belum');
-    const progressFilled = count(data, row => String(row.statusProgres || '').trim() !== '');
-    const jamFilled = count(data, row => getHour(row.jam) !== null);
-    const reportSections = AREA_ORDER.map(area => {
-      const list = byArea[area] || [];
-      if (!list.length) return '';
-      const body = list.map(record => {
-        const hourCells = HOUR_BUCKETS.map(hour => {
-          const h = record.hours[hour];
-          return `<td class="hour-ps">${h.ps}</td><td class="hour-estimate">${h.estimasi}</td><td class="hour-issue">${h.kendala}</td>`;
-        }).join('');
-        return `<tr><td class="tech-name">${safe(record.name)}</td><td>${safe(record.zone || area)}</td><td class="center-num">${record.technicianCount}</td><td>${record.total}</td>${hourCells}<td class="total-ps">${record.ps}</td><td class="total-estimate">${record.estimasi}</td><td class="total-issue">${record.kendala}</td><td class="total-left">${record.sisa}</td><td>${record.belum}</td><td class="prod-cell">${record.prod.toFixed(2).replace('.', ',')}</td></tr>`;
-      }).join('');
-      const totals = {
-        tech: sum(list, 'technicianCount'), total: sum(list, 'total'), ps: sum(list, 'ps'),
-        estimasi: sum(list, 'estimasi'), kendala: sum(list, 'kendala'), sisa: sum(list, 'sisa'),
-        belum: sum(list, 'belum'), prod: (sum(list, 'ps') / Math.max(1, sum(list, 'technicianCount')))
-      };
-      const hourTotals = HOUR_BUCKETS.map(hour => {
-        const ps = sum(list.map(x => x.hours[hour]), 'ps');
-        const estimasi = sum(list.map(x => x.hours[hour]), 'estimasi');
-        const kendala = sum(list.map(x => x.hours[hour]), 'kendala');
-        return `<td class="hour-ps">${ps}</td><td class="hour-estimate">${estimasi}</td><td class="hour-issue">${kendala}</td>`;
-      }).join('');
-      const areaIndex = AREA_ORDER.indexOf(area) + 1;
-      const areaCapture = `productivityAreaCapture${areaIndex}`;
-      const areaTable = `<div class="sto-section area-section"><div class="sto-section-head"><b>${safe(area)}</b><span>${list.length} kelompok teknisi • ${totals.total} WO • ${totals.ps} PS</span></div><div class="report-table-wrap hourly-table-wrap"><table class="report-table productivity-hour-table"><thead><tr><th rowspan="2">Nama Teknisi</th><th rowspan="2">Sektor / Work Zone</th><th rowspan="2">JML<br>Teknisi</th><th rowspan="2">Order</th>${HOUR_BUCKETS.map(hour => `<th colspan="3">${hour}:00</th>`).join('')}<th colspan="6">TOTAL ORDER</th></tr><tr>${HOUR_BUCKETS.map(() => '<th>PS</th><th>Estimasi</th><th>Kendala</th>').join('')}<th>PS</th><th>Estimasi</th><th>Kendala</th><th>Sisa WO</th><th>Belum Order</th><th>PROD</th></tr></thead><tbody>${body}</tbody><tfoot><tr><th colspan="2">SUBTOTAL ${safe(area)}</th><th>${totals.tech}</th><th>${totals.total}</th>${hourTotals}<th>${totals.ps}</th><th>${totals.estimasi}</th><th>${totals.kendala}</th><th>${totals.sisa}</th><th>${totals.belum}</th><th>${totals.prod.toFixed(2).replace('.', ',')}</th></tr></tfoot></table></div></div>`;
-      return `<div class="area-report-block"><div class="area-copy-toolbar no-capture"><b>${safe(area)}</b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btn btn-outline-primary btn-sm" onclick="copyV5AreaText(${areaIndex})"><i class="bi bi-clipboard"></i> Copy Teks ${safe(area)}</button><button type="button" class="btn btn-success btn-sm" onclick="copyV5AreaImage(${areaIndex})"><i class="bi bi-clipboard-image"></i> Copy Gambar ${safe(area)}</button></div></div><div class="area-capture" id="${areaCapture}">${reportHeader('PRODUKTIVITAS TEKNISI PER JAM', area)}${areaTable}<div class="capture-footer">PT PUTRA TIMUR JAYA • ${safe(area)} • Periode ${safe(reportDate())} • Sumber jam AU dan status progres AV</div></div></div>`;
+    const target = $('productivityReport');
+    if (!target) return;
+
+    const source = (typeof monitoringData !== 'undefined' && Array.isArray(monitoringData)) ? monitoringData : rows();
+    const now = new Date();
+    const monthDefault = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+
+    // Pertahankan pilihan bulan saat render ulang/filter berubah.
+    const currentMonth = $('productivityMonth') ? $('productivityMonth').value : monthDefault;
+    const monthValue = /^\d{4}-\d{2}$/.test(currentMonth) ? currentMonth : monthDefault;
+
+    const eligible = source.filter(row => {
+      const teamName = String(row.teknisi || '').trim();
+      return /^PTJ\b/i.test(teamName) && getProgress(row) === 'PS' && getServicePoints(row) > 0;
+    });
+
+    const monthRows = eligible.map(row => {
+      const date = productivityDate(row.tanggal);
+      return { row, date, key: dateKey(date), points: getServicePoints(row), team: String(row.teknisi || '').trim(), members: getTeamMembers(row.teknisi) };
+    }).filter(item => item.date && item.key.slice(0,7) === monthValue && item.members.length);
+
+    const byPerson = new Map();
+    const byDay = new Map();
+    let totalWO = 0;
+    let totalPoints = 0;
+
+    monthRows.forEach(item => {
+      const share = item.points / item.members.length;
+      totalWO++;
+      totalPoints += item.points;
+      item.members.forEach(member => {
+        const person = member.replace(/^PTJ\s*/i, '').trim();
+        if (!person) return;
+        const key = person.toUpperCase();
+        if (!byPerson.has(key)) byPerson.set(key, { name: person, points: 0, woShare: 0, services: {} });
+        const p = byPerson.get(key);
+        p.points += share;
+        p.woShare += 1 / item.members.length;
+        const service = norm(serviceLabel(item.row));
+        p.services[service] = (p.services[service] || 0) + share;
+
+        const dayKey = item.key;
+        if (!byDay.has(dayKey)) byDay.set(dayKey, new Map());
+        const dayMap = byDay.get(dayKey);
+        if (!dayMap.has(key)) dayMap.set(key, { name: person, points: 0, woShare: 0 });
+        const d = dayMap.get(key);
+        d.points += share;
+        d.woShare += 1 / item.members.length;
+      });
+    });
+
+    const people = [...byPerson.values()].sort((a,b) => b.points-a.points || a.name.localeCompare(b.name));
+    const days = [...byDay.keys()].sort();
+    const monthPoints = people.reduce((sum, p) => sum + p.points, 0);
+    const uniquePeople = people.length;
+    const avg = uniquePeople ? monthPoints / uniquePeople : 0;
+
+    const monthLabel = new Date(Number(monthValue.slice(0,4)), Number(monthValue.slice(5,7))-1, 1)
+      .toLocaleDateString('id-ID', { month:'long', year:'numeric' });
+
+    const personRows = people.map((p, index) => `
+      <tr>
+        <td class="prod-rank">${index+1}</td>
+        <td><b>${safe(p.name)}</b></td>
+        <td class="prod-number">${pointFmt(p.woShare)}</td>
+        <td class="prod-score">${pointFmt(p.points)}</td>
+        <td>${Object.entries(p.services).sort((a,b)=>b[1]-a[1]).map(([service,points])=>`<span class="prod-service">${safe(service)} · ${pointFmt(points)}</span>`).join(' ')}</td>
+      </tr>`).join('');
+
+    const dailyRows = days.map(day => {
+      const map = byDay.get(day);
+      const list = [...map.values()].sort((a,b)=>b.points-a.points || a.name.localeCompare(b.name));
+      const totalDay = list.reduce((sum,p)=>sum+p.points,0);
+      return `<tr class="prod-day-row"><td colspan="4"><i class="bi bi-calendar3"></i> ${safe(displayDate(day))}</td><td class="prod-score">${pointFmt(totalDay)} poin</td></tr>` +
+        list.map(p=>`<tr><td></td><td>${safe(p.name)}</td><td class="prod-number">${pointFmt(p.woShare)}</td><td class="prod-score">${pointFmt(p.points)}</td><td><span class="prod-mini-bar"><i style="width:${Math.min(100, totalDay ? p.points/totalDay*100 : 0)}%"></i></span></td></tr>`).join('');
     }).join('');
 
-    const note = `<div class="report-data-note compact-note"><b>Pembagian area:</b> AREA 1 = CMI + NJG; AREA 2 = BTJ + CLL + GNH. Nama teknisi yang sama pada beberapa STO dalam satu area digabung menjadi satu baris; jumlah WO dan progres dijumlahkan. <b>Sumber perhitungan:</b> Jam update AU (JAM), status progres AV (STATUS). <b>${jamFilled}/${data.length}</b> baris memiliki jam terbaca; <b>${progressFilled}/${data.length}</b> baris memiliki status progres. Baris tanpa jam tetap masuk total area tetapi tidak ke bucket jam. PROD = jumlah PS dibagi jumlah personel pada nama teknisi (dipisahkan tanda &). ${unmappedCount ? `<b>Perhatian:</b> ${unmappedCount} baris work zone tidak dikenali dan tidak dimasukkan ke dua area.` : ''}</div>`;
+    const css = `
+      <style>
+        .prod-v2{color:#172b4d}
+        .prod-v2 .prod-hero{background:linear-gradient(120deg,#102d52,#155e91);color:#fff;border-radius:14px;padding:20px 22px;margin-bottom:15px;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;box-shadow:0 8px 22px rgba(15,45,80,.14)}
+        .prod-v2 .prod-hero h2{font-size:20px;font-weight:800;margin:0 0 5px;letter-spacing:.2px}
+        .prod-v2 .prod-hero p{margin:0;color:#dbeafe;font-size:12px}
+        .prod-v2 .prod-month{background:#fff;color:#163454;border:1px solid #cbd5e1;border-radius:8px;padding:8px 11px;font-weight:700}
+        .prod-v2 .prod-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+        .prod-v2 .prod-kpi{background:#fff;border:1px solid #e2e8f0;border-radius:11px;padding:14px 16px;box-shadow:0 3px 12px rgba(15,23,42,.04);border-top:3px solid #2563eb}
+        .prod-v2 .prod-kpi small{display:block;color:#64748b;font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase}
+        .prod-v2 .prod-kpi strong{display:block;font-size:25px;line-height:1.3;color:#102d52;margin-top:4px}
+        .prod-v2 .prod-kpi em{font-size:11px;color:#64748b;font-style:normal}
+        .prod-v2 .prod-panel{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin:14px 0;box-shadow:0 3px 12px rgba(15,23,42,.035)}
+        .prod-v2 .prod-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+        .prod-v2 .prod-panel-head h3{font-size:15px;font-weight:800;margin:0;color:#173b63}
+        .prod-v2 .prod-panel-head span{font-size:11px;color:#64748b}
+        .prod-v2 .prod-table-wrap{overflow:auto}
+        .prod-v2 table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;min-width:620px}
+        .prod-v2 th{background:#edf4fb;color:#23476b;font-size:10px;text-transform:uppercase;letter-spacing:.35px;padding:10px;border-bottom:1px solid #d8e3ef;white-space:nowrap}
+        .prod-v2 td{padding:10px;border-bottom:1px solid #edf1f5;vertical-align:middle}
+        .prod-v2 tbody tr:hover{background:#f8fbff}
+        .prod-v2 .prod-rank{color:#64748b;font-weight:800;width:42px}
+        .prod-v2 .prod-number{text-align:center;font-variant-numeric:tabular-nums}
+        .prod-v2 .prod-score{font-weight:800;color:#087443;font-variant-numeric:tabular-nums}
+        .prod-v2 .prod-service{display:inline-block;background:#eff6ff;color:#1d4ed8;border-radius:5px;padding:3px 6px;margin:2px;font-size:10px;font-weight:700}
+        .prod-v2 .prod-day-row td{background:#eaf2fb;color:#173b63;font-weight:800;border-bottom:1px solid #d5e2ef}
+        .prod-v2 .prod-mini-bar{display:block;height:7px;background:#e8eef5;border-radius:20px;overflow:hidden;min-width:70px}
+        .prod-v2 .prod-mini-bar i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#16a34a);border-radius:20px}
+        .prod-v2 .prod-note{font-size:11px;color:#64748b;line-height:1.6;margin-top:12px;padding:11px 13px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px}
+        .prod-v2 .prod-empty{text-align:center;color:#64748b;padding:25px!important}
+        @media(max-width:800px){.prod-v2 .prod-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.prod-v2 .prod-hero h2{font-size:17px}}
+        @media(max-width:480px){.prod-v2 .prod-kpis{grid-template-columns:1fr 1fr}.prod-v2 .prod-kpi{padding:10px}.prod-v2 .prod-kpi strong{font-size:20px}}
+      </style>`;
 
-    const target = $('productivityReport');
-    if (target) {
-      target.innerHTML = `<div class="report-capture productivity-capture" id="productivityCapture">${reportHeader('PRODUKTIVITAS TEKNISI PER JAM', 'Rekap progres teknisi berdasarkan jam update operasional AU dan status progres AV')}<div class="report-kpis">${kpi('Kelompok Teknisi', records.length)}${kpi('Total WO', data.length)}${kpi('PS', allPs)}${kpi('Estimasi PS', allEstimate)}${kpi('Kendala', allKendala)}${kpi('Sisa Order', allSisa)}${kpi('Belum Order', allBelum)}</div><div class="report-panel report-panel-wide"><div class="report-panel-title"><h3>Rekap Produktivitas per Teknisi dan Jam</h3><span>Jam 11 • 14 • 16 • 18 • 20</span></div>${reportSections || '<p class="report-muted">Belum ada data pada filter ini.</p>'}</div>${note}<div class="capture-footer">Sumber: Spreadsheet operasional BACILU • Jam AU • Status progres AV • Status monitoring AF tetap terpisah</div></div>`;
-    }
+    target.innerHTML = `${css}<div class="prod-v2">
+      <div class="prod-hero">
+        <div><h2><i class="bi bi-bar-chart-line-fill"></i> PRODUKTIVITAS TEKNISI</h2><p>Perhitungan poin pekerjaan PS • Alokasi poin dibagi rata per anggota tim</p></div>
+        <label class="d-flex align-items-center gap-2 small fw-bold">PERIODE <input id="productivityMonth" class="prod-month" type="month" value="${safe(monthValue)}"></label>
+      </div>
+      <div class="prod-kpis">
+        <div class="prod-kpi"><small>Total WO PS</small><strong>${totalWO}</strong><em>WO PS yang memenuhi kategori poin</em></div>
+        <div class="prod-kpi"><small>Total Poin Tim</small><strong>${pointFmt(totalPoints)}</strong><em>Akumulasi poin seluruh WO PS</em></div>
+        <div class="prod-kpi"><small>Jumlah Teknisi</small><strong>${uniquePeople}</strong><em>Anggota individu dari tim PTJ</em></div>
+        <div class="prod-kpi"><small>Rata-rata Poin / Teknisi</small><strong>${pointFmt(avg)}</strong><em>MTD bulan ${safe(monthLabel)}</em></div>
+      </div>
+      <div class="prod-panel">
+        <div class="prod-panel-head"><h3><i class="bi bi-trophy-fill text-warning"></i> Produktivitas MTD per Teknisi</h3><span>Urutan berdasarkan total poin tertinggi</span></div>
+        <div class="prod-table-wrap"><table><thead><tr><th>Rank</th><th>Nama Teknisi</th><th>Alokasi WO</th><th>Total Poin MTD</th><th>Rincian Poin Layanan</th></tr></thead><tbody>${personRows || '<tr><td colspan="5" class="prod-empty">Belum ada WO PS PTJ pada bulan ini.</td></tr>'}</tbody></table></div>
+      </div>
+      <div class="prod-panel">
+        <div class="prod-panel-head"><h3><i class="bi bi-calendar-week"></i> Produktivitas Harian per Teknisi</h3><span>Rincian poin PS setiap tanggal</span></div>
+        <div class="prod-table-wrap"><table><thead><tr><th>Tanggal</th><th>Nama Teknisi</th><th>Alokasi WO</th><th>Poin Harian</th><th>Proporsi Poin Hari Itu</th></tr></thead><tbody>${dailyRows || '<tr><td colspan="5" class="prod-empty">Belum ada data produktivitas harian pada periode ini.</td></tr>'}</tbody></table></div>
+      </div>
+      <div class="prod-note"><b>Ketentuan perhitungan:</b> hanya WO dengan STATUS PROGRES (AV) = PS dan nama teknisi diawali PTJ yang dihitung. HSI, NS, PDA, VULA, WMS = 1 poin/WO; MO dan ORBIT = 0,25 poin/WO. Poin setiap WO dibagi rata ke anggota tim yang dipisahkan tanda &amp;. Contoh: 3 WO NS oleh PTJ ENJANG &amp; WAWAN = 3 poin tim ÷ 2 orang = 1,5 poin per orang. WO non-PTJ dan layanan di luar daftar poin tidak dihitung. Tanggal diambil dari field tanggal pada data WO.</div>
+    </div>`;
+
+    $('productivityMonth').addEventListener('change', renderProductivity);
   }
 
   function renderAll() {
