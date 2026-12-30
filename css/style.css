@@ -1039,3 +1039,198 @@ ACTIVE FILTER
   .topbar #btnTheme.theme-toggle{padding:7px 9px}
   .topbar #btnTheme.theme-toggle span{display:inline!important}
 }
+
+
+/* ==========================================================
+   PTJ THEME ENGINE - REAL DARK MODE OVERRIDES
+   Controlled by html[data-theme="dark"] from index.html.
+   ========================================================== */
+:root{
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ptj-dark-bg:#0b1220;
+  --ptj-dark-surface:#151f2e;
+  --ptj-dark-surface-2:#1d2939;
+  --ptj-dark-border:#334155;
+  --ptj-dark-text:#e5edf7;
+  --ptj-dark-muted:#a8b5c7;
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .app{
+  background:var(--ptj-dark-bg)!important;
+  color:var(--ptj-dark-text)!important;
+}
+:root[data-theme="dark"] .dashboard-card,
+:root[data-theme="dark"] .filter,
+:root[data-theme="dark"] .workspace,
+:root[data-theme="dark"] #content,
+:root[data-theme="dark"] main{
+  background:var(--ptj-dark-bg)!important;
+  color:var(--ptj-dark-text)!important;
+}
+:root[data-theme="dark"] .card-item,
+:root[data-theme="dark"] .left-panel,
+:root[data-theme="dark"] .center-panel,
+:root[data-theme="dark"] .right-panel,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .content-card,
+:root[data-theme="dark"] .report-panel,
+:root[data-theme="dark"] .report-capture,
+:root[data-theme="dark"] .v5-report-view,
+:root[data-theme="dark"] .analytics-rangebar,
+:root[data-theme="dark"] .cause-card,
+:root[data-theme="dark"] .cause-detail{
+  background:var(--ptj-dark-surface)!important;
+  color:var(--ptj-dark-text)!important;
+  border-color:var(--ptj-dark-border)!important;
+  box-shadow:0 2px 10px rgba(0,0,0,.22)!important;
+}
+:root[data-theme="dark"] .panel-title,
+:root[data-theme="dark"] .report-panel-title,
+:root[data-theme="dark"] .cause-card-head{
+  background:var(--ptj-dark-surface-2)!important;
+  color:var(--ptj-dark-text)!important;
+  border-color:var(--ptj-dark-border)!important;
+}
+:root[data-theme="dark"] h1,
+:root[data-theme="dark"] h2,
+:root[data-theme="dark"] h3,
+:root[data-theme="dark"] h4,
+:root[data-theme="dark"] h5,
+:root[data-theme="dark"] strong,
+:root[data-theme="dark"] .wo-title,
+:root[data-theme="dark"] .cause-card-name strong,
+:root[data-theme="dark"] .cause-detail-head strong{
+  color:var(--ptj-dark-text)!important;
+}
+:root[data-theme="dark"] p,
+:root[data-theme="dark"] small,
+:root[data-theme="dark"] label,
+:root[data-theme="dark"] .wo-tech,
+:root[data-theme="dark"] .cause-card-name small,
+:root[data-theme="dark"] .cause-card-total small,
+:root[data-theme="dark"] .analytics-rangebar span{
+  color:var(--ptj-dark-muted)!important;
+}
+:root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] .form-control{
+  background:#111c2b!important;
+  color:var(--ptj-dark-text)!important;
+  border:1px solid #40516a!important;
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder{
+  color:#8796aa!important;
+}
+:root[data-theme="dark"] .nav-tabs,
+:root[data-theme="dark"] .tab-content,
+:root[data-theme="dark"] .table-responsive{
+  color:var(--ptj-dark-text)!important;
+}
+:root[data-theme="dark"] table,
+:root[data-theme="dark"] .table,
+:root[data-theme="dark"] .report-table,
+:root[data-theme="dark"] .productivity-table,
+:root[data-theme="dark"] .cause-detail-table,
+:root[data-theme="dark"] .mtd-rank-table{
+  color:var(--ptj-dark-text)!important;
+  border-color:var(--ptj-dark-border)!important;
+}
+:root[data-theme="dark"] table th,
+:root[data-theme="dark"] .table th,
+:root[data-theme="dark"] .report-table th,
+:root[data-theme="dark"] .productivity-table th,
+:root[data-theme="dark"] .cause-detail-table th{
+  background:#223249!important;
+  color:#e8f1fc!important;
+  border-color:#40516a!important;
+}
+:root[data-theme="dark"] table td,
+:root[data-theme="dark"] .table td,
+:root[data-theme="dark"] .report-table td,
+:root[data-theme="dark"] .productivity-table td,
+:root[data-theme="dark"] .cause-detail-table td{
+  background:#151f2e!important;
+  color:#dce6f2!important;
+  border-color:#334155!important;
+}
+:root[data-theme="dark"] table tbody tr:nth-child(even) td,
+:root[data-theme="dark"] .table tbody tr:nth-child(even) td{
+  background:#1a2636!important;
+}
+:root[data-theme="dark"] .wo-card,
+:root[data-theme="dark"] .cause-item{
+  background:#182536!important;
+  color:var(--ptj-dark-text)!important;
+  border-color:#3a4b61!important;
+}
+:root[data-theme="dark"] .wo-card:hover,
+:root[data-theme="dark"] .cause-item:hover{
+  background:#22344a!important;
+}
+:root[data-theme="dark"] .cause-item>span,
+:root[data-theme="dark"] .cause-count,
+:root[data-theme="dark"] .cause-total-badge{
+  color:#e1ebf7!important;
+}
+:root[data-theme="dark"] .cause-count{
+  background:#263e5a!important;
+  border-color:#3d5b7b!important;
+}
+:root[data-theme="dark"] .cause-detail{
+  background:#172333!important;
+}
+:root[data-theme="dark"] .cause-detail-table th{
+  background:#26384f!important;
+}
+:root[data-theme="dark"] .cause-detail-table td{
+  background:#172333!important;
+}
+:root[data-theme="dark"] .btn-light,
+:root[data-theme="dark"] .btn-outline-secondary{
+  color:#e5edf7!important;
+  border-color:#52647b!important;
+}
+:root[data-theme="dark"] .btn-light{
+  background:#26364a!important;
+}
+:root[data-theme="dark"] .dropdown-menu{
+  background:#182536!important;
+  border-color:#40516a!important;
+}
+:root[data-theme="dark"] .dropdown-item{
+  color:#e5edf7!important;
+}
+:root[data-theme="dark"] .dropdown-item:hover{
+  background:#2b4059!important;
+}
+:root[data-theme="dark"] .modal-content{
+  background:#172333!important;
+  color:#e5edf7!important;
+  border-color:#40516a!important;
+}
+:root[data-theme="dark"] .modal-header,
+:root[data-theme="dark"] .modal-footer{
+  border-color:#40516a!important;
+}
+:root[data-theme="dark"] .leaflet-popup-content-wrapper,
+:root[data-theme="dark"] .leaflet-popup-tip{
+  background:#172333!important;
+  color:#e5edf7!important;
+}
+:root[data-theme="dark"] .leaflet-control-zoom a,
+:root[data-theme="dark"] .leaflet-control-layers{
+  background:#1d2939!important;
+  color:#e5edf7!important;
+  border-color:#40516a!important;
+}
+/* Keep operational status colors and colored KPI accents intact. */
+:root[data-theme="dark"] .badge,
+:root[data-theme="dark"] .badge-status,
+:root[data-theme="dark"] .wo-status{
+  filter:saturate(1.08);
+}
