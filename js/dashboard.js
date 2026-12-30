@@ -957,7 +957,6 @@
     const date = ($('filterTanggal') && $('filterTanggal').value) || new Date().toISOString().slice(0, 10);
     XLSX.writeFile(workbook, `Performansi_Harian_NS_${date}.xlsx`);
   }
-
   window.exportV5Report = async function (type) {
     if (type === 'performance') {
       try {
@@ -988,7 +987,6 @@
   };
 
   window.printV5Report = function () { window.print(); };
-
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.v5-tab').forEach(button => button.addEventListener('click', () => {
       document.querySelectorAll('.v5-tab').forEach(item => item.classList.toggle('active', item === button));
@@ -1021,7 +1019,6 @@
       }
     });
   });
-
   const previousSummary = window.dashboardSummary;
   window.dashboardSummary = function () {
     if (typeof previousSummary === 'function') previousSummary();
