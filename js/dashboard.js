@@ -479,6 +479,12 @@
     return 0;
   }
 
+  function allFetchedRows() {
+    if (Array.isArray(window.monitoringData)) return window.monitoringData;
+    if (typeof monitoringData !== 'undefined' && Array.isArray(monitoringData)) return monitoringData;
+    return rows();
+  }
+
   function renderDailyProductivityMatrix(data) {
     const valid = data.filter(row =>
       normalizeProgress(row.statusProgres) === 'PS' &&
@@ -563,7 +569,7 @@
         .daily-prod-matrix .report-panel-title h3{color:#fff;font-size:16px;font-weight:800}
         .daily-prod-matrix .report-panel-title span{color:#d8e8f8}
         .dp-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;background:#f5f8fc;border-bottom:1px solid #e2e8f0}
-        .dp-toolbar label{font-size:12px;font-weight:700;color:#334155;display:flex;align-items:center;gap:8px}
+        .dp-actions{display:flex;align-items:center;gap:8px}.dp-actions.no-capture{display:none}.dp-toolbar label{font-size:12px;font-weight:700;color:#334155;display:flex;align-items:center;gap:8px}
         .dp-toolbar select{border:1px solid #cbd5e1;border-radius:8px;padding:7px 10px;background:#fff;color:#0f172a;font-weight:600}
         .dp-legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:#64748b;font-size:11px}
         .dp-legend span{display:inline-flex;align-items:center;gap:5px}.dp-dot{width:9px;height:9px;border-radius:3px;display:inline-block}
@@ -587,13 +593,13 @@
         @media(max-width:700px){.dp-table th,.dp-table td{padding:6px 4px;min-width:30px}.dp-table .dp-team{min-width:135px}}
       </style>
       <div class="report-panel-title"><h3>Produktivitas PS Harian & MTD</h3><span>Distribusi poin PS per tim dan per tanggal</span></div>
-      <div class="dp-toolbar"><label>Periode <select id="dailyProductivityMonth">${options}</select></label><div class="dp-legend"><span><i class="dp-dot" style="background:#dbeafe"></i>Produktivitas</span><span><i class="dp-dot" style="background:#bbf7d0"></i>≥ 2,00 poin</span><span>MTD = akumulasi bulan terpilih</span></div></div>
+      <div class="dp-toolbar"><label>Periode <select id="dailyProductivityMonth">${options}</select></label><div class="dp-actions no-capture"><button type="button" class="btn btn-success btn-sm" id="btnCopyDailyProductivityImage"><i class="bi bi-clipboard-image"></i> Copy Gambar</button></div><div class="dp-legend"><span><i class="dp-dot" style="background:#dbeafe"></i>Produktivitas</span><span><i class="dp-dot" style="background:#bbf7d0"></i>≥ 2,00 poin</span><span>MTD = akumulasi bulan terpilih</span></div></div>
       <div class="dp-table-wrap"><table class="dp-table"><thead><tr><th class="dp-team">TIM / TEKNISI</th>${headDays}<th>TOTAL MTD</th></tr></thead>
       <tbody>${body || `<tr><td colspan="${daysInMonth + 2}">Belum ada data PS.</td></tr>`}</tbody>
       <tfoot><tr><th>TOTAL POIN PS</th>${totalCells}<td class="dp-total">${fmt(monthTotalPoints)}</td></tr>
       <tr><th>TEKNISI AKTIF</th>${techCells}<td>${monthTechCount}</td></tr>
       <tr><th>PROD / TEKNISI</th>${avgCells}<td class="dp-average">${fmt(monthAverage)}</td></tr></tfoot></table></div>
-      <div class="dp-note"><b>Perhitungan:</b> HSI, NS, PDA, VULA, WMS = 1 poin/WO; MO dan ORBIT = 0,25 poin/WO. Hanya status progres PS dan nama teknisi berawalan PTJ yang dihitung. Poin tim dibagi rata ke jumlah anggota (pemisah nama menggunakan tanda &amp;). Total poin PS pada footer adalah poin bruto; kolom TOTAL MTD tiap tim adalah poin per anggota tim.</div>
+      <div class="dp-note"><b>Perhitungan:</b> HSI, NS, PDA, VULA, WMS = 1 poin/WO; MO dan ORBIT = 0,25 poin/WO. Sumber data diambil dari seluruh data Google Sheets yang dimuat backend (tidak terpengaruh filter tanggal/teknisi/work zone pada laporan per jam). Hanya status progres PS dan nama teknisi berawalan PTJ yang dihitung. Poin tim dibagi rata ke jumlah anggota (pemisah nama menggunakan tanda &amp;). Total poin PS pada footer adalah poin bruto; kolom TOTAL MTD tiap tim adalah poin per anggota tim.</div>
     </section>`;
   }
 
@@ -776,6 +782,20 @@
       alert('Gagal menyalin teks: ' + error.message);
     }
   };
+
+  window.copyDailyProductivityImage = function() {
+    const node = document.querySelector('.daily-prod-matrix');
+    copyNodeAsImage(node, 'Produktivitas PS Harian & MTD').catch(error => {
+      console.error(error);
+      alert('Belum bisa menyalin gambar produktivitas: ' + error.message);
+    });
+  };
+
+  document.addEventListener('click', event => {
+    if (event.target.closest('#btnCopyDailyProductivityImage')) {
+      window.copyDailyProductivityImage();
+    }
+  });
 
   window.copyV5AreaImage = function(areaIndex) {
     const node = $(`productivityAreaCapture${areaIndex}`);
