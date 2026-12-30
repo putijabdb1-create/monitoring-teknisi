@@ -576,9 +576,15 @@
       if (value > 0) dailyTechCount[i] += record.members;
     }));
     const dailyAverage = dailyTotalPoints.map((value, i) => dailyTechCount[i] ? value / dailyTechCount[i] : 0);
-    const monthTotalPoints = dailyTotalPoints.reduce((a, b) => a + b, 0);
-    const monthTechCount = records.reduce((total, record) => total + (record.totalPoints > 0 ? record.members : 0), 0);
-    const monthAverage = monthTechCount ? monthTotalPoints / monthTechCount : 0;
+    const monthTotalPoints = dailyTotalPoints.length
+      ? dailyTotalPoints.reduce((a, b) => a + b, 0) / dailyTotalPoints.length
+      : 0;
+    const monthTechCount = dailyTechCount.length
+      ? dailyTechCount.reduce((a, b) => a + b, 0) / dailyTechCount.length
+      : 0;
+    const monthAverage = dailyAverage.length
+      ? dailyAverage.reduce((a, b) => a + b, 0) / dailyAverage.length
+      : 0;
     const fmt = value => Number(value || 0).toFixed(2).replace('.', ',');
     const monthLabel = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date(year, monthNum - 1, 1));
     const options = monthKeys.map(key => {
@@ -594,7 +600,7 @@
         const cls = !active ? 'dp-zero' : value >= 2 ? 'dp-high' : 'dp-value';
         return `<td class="${cls}" title="${fmt(value)} poin per orang">${active ? fmt(value) : '0'}</td>`;
       }).join('');
-      return `<tr><th class="dp-team">${safe(record.team)}<small>${record.members} orang</small></th>${cells}<td class="dp-total">${fmt(record.mtdPerPerson)}</td></tr>`;
+      return `<tr><th class="dp-team">${safe(record.team)}<small>${record.members} orang</small></th>${cells}<td class="dp-total">${fmt(record.dailyPoints.reduce((sum, value) => sum + value, 0) / visibleDays.length)}</td></tr>`;
     }).join('');
 
     const totalCells = dailyTotalPoints.map(value => `<td class="dp-summary">${fmt(value)}</td>`).join('');
@@ -641,10 +647,10 @@
       </div>
       <div class="dp-table-wrap"><table class="dp-table"><thead><tr><th class="dp-team">TIM / TEKNISI</th>${headDays}<th>TOTAL PERIODE</th></tr></thead>
       <tbody>${body || `<tr><td colspan="${visibleDays.length + 2}">Belum ada data PS.</td></tr>`}</tbody>
-      <tfoot><tr><th>TOTAL POIN PS</th>${totalCells}<td class="dp-total">${fmt(monthTotalPoints)}</td></tr>
-      <tr><th>TEKNISI AKTIF</th>${techCells}<td>${monthTechCount}</td></tr>
-      <tr><th>PROD / TEKNISI</th>${avgCells}<td class="dp-average">${fmt(monthAverage)}</td></tr></tfoot></table></div>
-      <div class="dp-note"><b>Perhitungan:</b> HSI, NS, PDA, VULA, WMS = 1 poin/WO; MO dan ORBIT = 0,25 poin/WO. Sumber data diambil dari seluruh data Google Sheets yang dimuat backend (tidak terpengaruh filter tanggal/teknisi/work zone pada laporan per jam). Hanya status progres PS dan nama teknisi berawalan PTJ yang dihitung. Poin tim dibagi rata ke jumlah anggota (pemisah nama menggunakan tanda &amp;). Total poin PS pada footer adalah poin bruto; kolom TOTAL PERIODE tiap tim adalah poin per anggota tim untuk rentang tanggal terpilih.</div>
+      <tfoot><tr><th>RATA-RATA POIN PS / HARI</th>${totalCells}<td class="dp-total">${fmt(monthTotalPoints)}</td></tr>
+      <tr><th>RATA-RATA TEKNISI AKTIF</th>${techCells}<td>${fmt(monthTechCount)}</td></tr>
+      <tr><th>RATA-RATA PROD / TEKNISI</th>${avgCells}<td class="dp-average">${fmt(monthAverage)}</td></tr></tfoot></table></div>
+      <div class="dp-note"><b>Perhitungan:</b> HSI, NS, PDA, VULA, WMS = 1 poin/WO; MO dan ORBIT = 0,25 poin/WO. Sumber data diambil dari seluruh data Google Sheets yang dimuat backend (tidak terpengaruh filter tanggal/teknisi/work zone pada laporan per jam). Hanya status progres PS dan nama teknisi berawalan PTJ yang dihitung. Poin tim dibagi rata ke jumlah anggota (pemisah nama menggunakan tanda &amp;). TOTAL PERIODE adalah rata-rata poin per hari per anggota tim selama rentang tanggal terpilih (termasuk hari bernilai 0). Baris footer menampilkan rata-rata harian pada rentang tersebut.</div>
     </section>`;
   }
 
@@ -684,7 +690,7 @@
       const areaIndex = AREA_ORDER.indexOf(area) + 1;
       const areaCapture = `productivityAreaCapture${areaIndex}`;
       const areaTable = `<div class="sto-section area-section"><div class="sto-section-head"><b>${safe(area)}</b><span>${list.length} kelompok teknisi • ${totals.total} WO • ${totals.ps} PS</span></div><div class="report-table-wrap hourly-table-wrap"><table class="report-table productivity-hour-table"><thead><tr><th rowspan="2">Nama Teknisi</th><th rowspan="2">Sektor / Work Zone</th><th rowspan="2">JML<br>Teknisi</th><th rowspan="2">Order</th>${HOUR_BUCKETS.map(hour => `<th colspan="3">${hour}:00</th>`).join('')}<th colspan="6">TOTAL ORDER</th></tr><tr>${HOUR_BUCKETS.map(() => '<th>PS</th><th>Estimasi</th><th>Kendala</th>').join('')}<th>PS</th><th>Estimasi</th><th>Kendala</th><th>Sisa WO</th><th>Belum Order</th><th>PROD</th></tr></thead><tbody>${body}</tbody><tfoot><tr><th colspan="2">SUBTOTAL ${safe(area)}</th><th>${totals.tech}</th><th>${totals.total}</th>${hourTotals}<th>${totals.ps}</th><th>${totals.estimasi}</th><th>${totals.kendala}</th><th>${totals.sisa}</th><th>${totals.belum}</th><th>${totals.prod.toFixed(2).replace('.', ',')}</th></tr></tfoot></table></div></div>`;
-      return `<div class="area-report-block"><div class="area-copy-toolbar no-capture"><b>${safe(area)}</b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btn btn-outline-primary btn-sm" onclick="copyV5AreaText(${areaIndex})"><i class="bi bi-clipboard"></i> Copy Teks ${safe(area)}</button></div></div><div class="area-capture" id="${areaCapture}">${reportHeader('PRODUKTIVITAS TEKNISI PER JAM', area)}${areaTable}<div class="capture-footer">PT PUTRA TIMUR JAYA • ${safe(area)} • Periode ${safe(reportDate())} • Sumber jam AU dan status progres AV</div></div></div>`;
+      return `<div class="area-report-block"><div class="area-copy-toolbar no-capture"><b>${safe(area)}</b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btn btn-outline-primary btn-sm" onclick="copyV5AreaText(${areaIndex})"><i class="bi bi-clipboard"></i> Copy Teks ${safe(area)}</button><button type="button" class="btn btn-success btn-sm" onclick="copyV5AreaImage(${areaIndex})"><i class="bi bi-clipboard-image"></i> Copy Gambar ${safe(area)}</button></div></div><div class="area-capture" id="${areaCapture}">${reportHeader('PRODUKTIVITAS TEKNISI PER JAM', area)}${areaTable}<div class="capture-footer">PT PUTRA TIMUR JAYA • ${safe(area)} • Periode ${safe(reportDate())} • Sumber jam AU dan status progres AV</div></div></div>`;
     }).join('');
 
     const note = `<div class="report-data-note compact-note"><b>Pembagian area:</b> AREA 1 = CMI + NJG; AREA 2 = BTJ + CLL + GNH. Nama teknisi yang sama pada beberapa STO dalam satu area digabung menjadi satu baris; jumlah WO dan progres dijumlahkan. <b>Sumber perhitungan:</b> Jam update AU (JAM), status progres AV (STATUS). <b>${jamFilled}/${data.length}</b> baris memiliki jam terbaca; <b>${progressFilled}/${data.length}</b> baris memiliki status progres. Baris tanpa jam tetap masuk total area tetapi tidak ke bucket jam. PROD = jumlah PS dibagi jumlah personel pada nama teknisi (dipisahkan tanda &). ${unmappedCount ? `<b>Perhatian:</b> ${unmappedCount} baris work zone tidak dikenali dan tidak dimasukkan ke dua area.` : ''}</div>`;
@@ -829,9 +835,9 @@
   };
 
   window.copyDailyProductivityImage = function() {
-    // Satu gambar utuh: matriks harian/MTD + KPI + seluruh rekap produktivitas per jam.
-    const node = $('productivityCapture');
-    copyNodeAsImage(node, 'Laporan Produktivitas Teknisi lengkap').catch(error => {
+    // Hanya matriks Produktivitas PS Harian & MTD yang disalin sebagai satu gambar utuh.
+    const node = document.querySelector('.daily-prod-matrix');
+    copyNodeAsImage(node, 'Produktivitas PS Harian & MTD').catch(error => {
       console.error(error);
       alert('Belum bisa menyalin gambar produktivitas: ' + error.message);
     });
