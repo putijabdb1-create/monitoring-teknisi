@@ -1021,3 +1021,132 @@ ACTIVE FILTER
 .cause-detail-table td{padding:8px 9px;vertical-align:middle}
 .cause-detail-table tbody tr:hover{background:#f1f7fd}
 @media(max-width:900px){.cause-grid{grid-template-columns:1fr}.cause-card-head{min-height:70px}}
+
+/* =========================================================
+   PTJ THEME SWITCHER — LIGHT / DARK
+   Hanya layer tampilan; tidak mengubah layout atau logika data.
+   ========================================================= */
+:root{
+  color-scheme:light;
+  --ptj-bg:#eef2f6;
+  --ptj-surface:#ffffff;
+  --ptj-surface-soft:#f8fafc;
+  --ptj-text:#1f2937;
+  --ptj-muted:#64748b;
+  --ptj-border:#dbe3ec;
+  --ptj-hover:#eff6ff;
+  --ptj-input:#ffffff;
+  --ptj-shadow:0 2px 8px rgba(15,23,42,.08);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ptj-bg:#0b1220;
+  --ptj-surface:#151f30;
+  --ptj-surface-soft:#1b293d;
+  --ptj-text:#e5edf7;
+  --ptj-muted:#a8b6c9;
+  --ptj-border:#33445b;
+  --ptj-hover:#223650;
+  --ptj-input:#111c2c;
+  --ptj-shadow:0 3px 12px rgba(0,0,0,.28);
+}
+body{background:var(--ptj-bg);color:var(--ptj-text)}
+.dashboard-card .card-item,
+.left-panel,.center-panel,.right-panel,
+.report-panel,.report-kpi,.report-capture,
+.area-report-block,.area-capture,
+.cause-card,.cause-item,.cause-detail,
+.multi-dropdown,.multi-btn{
+  background-color:var(--ptj-surface);
+  color:var(--ptj-text);
+  border-color:var(--ptj-border);
+  box-shadow:var(--ptj-shadow);
+}
+.panel-title,.v5-report-view,.analytics-filter-note,.analytics-rangebar,
+.performance-area-kpis>div,.report-data-note{
+  background:var(--ptj-surface-soft);
+  color:var(--ptj-text);
+  border-color:var(--ptj-border);
+}
+.card-item small,.report-heading p,.report-kpi small,.report-muted,
+.capture-subtitle,.capture-meta,.report-footnote,.report-data-note p,
+.v5-note,.cause-card-name small,.cause-card-total small,
+.cause-item>span,.cause-detail-head small{
+  color:var(--ptj-muted);
+}
+.card-item h3,.report-heading h2,.report-kpi strong,
+.report-panel-title h3,.report-panel h3,.cause-section-heading h3,
+.cause-detail-head strong,.tech-name,.capture-company,.capture-title{
+  color:var(--ptj-text);
+}
+.form-control,.form-select,.multi-dropdown input,
+.analytics-rangebar select{
+  background-color:var(--ptj-input);
+  color:var(--ptj-text);
+  border-color:var(--ptj-border);
+}
+.form-control::placeholder{color:var(--ptj-muted)}
+.multi-item{color:var(--ptj-text)}
+.multi-item:hover,.wo-card:hover,.cause-item:hover{background:var(--ptj-hover)}
+.wo-card{background:var(--ptj-surface);border-color:var(--ptj-border);color:var(--ptj-text)}
+.wo-tech{color:var(--ptj-muted)}
+.v5-tab:not(.active){background:var(--ptj-surface);color:var(--ptj-text);border-color:var(--ptj-border)}
+.report-table,.report-table-wrap,.ratio-heat-wrap,.ratio-heat-table,
+.cause-detail-table,.mtd-rank-table{
+  background:var(--ptj-surface);color:var(--ptj-text);
+}
+.report-table th,.ratio-heat-table th,.cause-detail-table th,
+.mtd-rank-table th{
+  background:var(--ptj-surface-soft);color:var(--ptj-text);border-color:var(--ptj-border);
+}
+.report-table td,.report-table th,.mtd-rank-table td,.mtd-rank-table th{
+  border-color:var(--ptj-border);
+}
+.report-table tbody tr:nth-child(even),.mtd-rank-table tbody tr:nth-child(even){
+  background:var(--ptj-surface-soft);
+}
+.ratio-heat-table .ratio-sto{background:var(--ptj-surface-soft);color:var(--ptj-text)}
+.ratio-heat-table td:last-child{background:var(--ptj-surface)}
+.cause-card-head{background:var(--ptj-surface-soft);border-color:var(--ptj-border)}
+.cause-detail{background:var(--ptj-surface-soft);border-color:var(--ptj-border)}
+.cause-item{border-color:var(--ptj-border)}
+.cause-detail-table tbody tr:hover{background:var(--ptj-hover)}
+.analytics-rangebar label,.analytics-rangebar span{color:var(--ptj-muted)}
+.area-report-block{border-color:var(--ptj-border)}
+.area-copy-toolbar{background:var(--ptj-surface-soft);border-color:var(--ptj-border);color:var(--ptj-text)}
+.capture-live{background:var(--ptj-surface-soft);color:#3b82f6;border-color:var(--ptj-border)}
+.capture-meta,.capture-footer{border-color:var(--ptj-border)}
+#detailWO{color:var(--ptj-text)}
+#detailWO th{color:var(--ptj-muted)}
+#detailWO td{color:var(--ptj-text)}
+::-webkit-scrollbar-thumb{background:#718096}
+.theme-toggle{
+  display:inline-flex;align-items:center;gap:7px;
+  border:1px solid rgba(203,213,225,.45);border-radius:9px;
+  padding:7px 11px;background:rgba(255,255,255,.10);
+  color:#fff;font-size:12px;font-weight:700;cursor:pointer;
+  transition:background .2s,border-color .2s;
+}
+.theme-toggle:hover{background:rgba(255,255,255,.2);border-color:#93c5fd}
+.theme-toggle i{font-size:14px}
+:root[data-theme="dark"] .v5-report-view{background:var(--ptj-bg)}
+:root[data-theme="dark"] .report-capture{background:var(--ptj-surface);color:var(--ptj-text)}
+:root[data-theme="dark"] .capture-brand{border-color:#3b82f6}
+:root[data-theme="dark"] .report-table tfoot th,
+:root[data-theme="dark"] .report-table tfoot td{background:#243b57;color:#e5edf7}
+:root[data-theme="dark"] .productivity-table th:nth-child(4),
+:root[data-theme="dark"] .productivity-table td:nth-child(4),
+:root[data-theme="dark"] .report-performance-table th:nth-child(3),
+:root[data-theme="dark"] .report-performance-table td:nth-child(3){background:#183b34;color:#b8f2d8}
+:root[data-theme="dark"] .productivity-table th:nth-child(7),
+:root[data-theme="dark"] .productivity-table td:nth-child(7),
+:root[data-theme="dark"] .report-performance-table th:nth-child(6),
+:root[data-theme="dark"] .report-performance-table td:nth-child(6){background:#442b28;color:#ffd0c7}
+:root[data-theme="dark"] .sto-section-head{background:#174b7b}
+:root[data-theme="dark"] .ratio-cell.good{background:#123b30;color:#9ce8c6;border-color:#23664f}
+:root[data-theme="dark"] .ratio-cell.warn{background:#453719;color:#f8d98a;border-color:#705b25}
+:root[data-theme="dark"] .ratio-cell.bad{background:#482626;color:#ffb4b4;border-color:#743a3a}
+:root[data-theme="dark"] .cause-card.customer .cause-icon{background:#453719;color:#f8d98a}
+:root[data-theme="dark"] .cause-card.technical .cause-icon{background:#482626;color:#ffb4b4}
+:root[data-theme="dark"] .cause-card.other .cause-icon{background:#29365a;color:#c4d0ff}
+@media(max-width:768px){.theme-toggle{padding:6px 9px}.theme-toggle span{display:none}}
