@@ -523,7 +523,7 @@
     }))].sort();
 
     if (!monthKeys.length) {
-      return `<section class="report-panel report-panel-wide daily-prod-matrix"><div class="report-panel-title"><h3>Produktivitas PS Harian & MTD</h3><span>Belum ada data PS PTJ yang dapat dihitung.</span></div></section>`;
+      return `${mtdSummaryHtml}<section class="report-panel report-panel-wide daily-prod-matrix"><div class="report-panel-title"><h3>Produktivitas PS Harian & MTD</h3><span>Belum ada data PS PTJ yang dapat dihitung.</span></div></section>`;
     }
 
     const filterDate = $('filterTanggal') && $('filterTanggal').value;
@@ -568,6 +568,81 @@
       const mtdPerPerson = totalPoints / members;
       return { team, members, dailyPoints, dailyRawPoints, totalPoints, mtdPerPerson };
     }).sort((a, b) => b.mtdPerPerson - a.mtdPerPerson || a.team.localeCompare(b.team));
+
+    // Ringkasan MTD per individu: poin dan jumlah WO PS tim dibagi rata ke anggota.
+    const individualMap = new Map();
+    monthData.forEach(row => {
+      const teamName = String(row.teknisi || '').trim();
+      const members = teamName.split('&').map(name => name.trim()).filter(Boolean);
+      if (!members.length) return;
+      const point = productivityPoint(row);
+      const date = productivityDate(row);
+      const dateKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      members.forEach(name => {
+        if (!individualMap.has(name)) individualMap.set(name, { name, ps: 0, points: 0, activeDates: new Set() });
+        const stat = individualMap.get(name);
+        stat.ps += 1 / members.length;
+        stat.points += point / members.length;
+        stat.activeDates.add(dateKey);
+      });
+    });
+    const individualStats = [...individualMap.values()].map(item => ({
+      ...item,
+      activeDays: item.activeDates.size,
+      productivity: item.activeDates.size ? item.points / item.activeDates.size : 0
+    })).sort((a, b) => b.ps - a.ps || b.productivity - a.productivity || a.name.localeCompare(b.name));
+    const topTen = individualStats.slice(0, 10);
+    const totalPsWo = monthData.length;
+    const totalWeightedPoints = monthData.reduce((sum, row) => sum + productivityPoint(row), 0);
+    const totalActiveDays = individualStats.reduce((sum, item) => sum + item.activeDays, 0);
+    const totalIndividualPoints = individualStats.reduce((sum, item) => sum + item.points, 0);
+    const overallProductivity = totalActiveDays ? totalIndividualPoints / totalActiveDays : 0;
+    const targetAchievers = individualStats.filter(item => item.productivity >= 2).length;
+    const avgActiveDays = individualStats.length ? totalActiveDays / individualStats.length : 0;
+    const mtdSummaryHtml = `
+      <section class="mtd-productivity-summary" id="mtdProductivityCapture">
+        <style>
+          .mtd-productivity-summary{margin:0 0 14px;padding:16px;border:1px solid #263247;border-radius:14px;background:#101722;color:#e8edf5;overflow:hidden}
+          .mtd-productivity-summary .mtd-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+          .mtd-productivity-summary h3{margin:0;color:#f8fafc;font-size:16px;font-weight:800}
+          .mtd-productivity-summary .mtd-sub{font-size:11px;color:#94a3b8;margin-top:4px}
+          .mtd-productivity-summary .mtd-copy{background:#16865f;color:#fff;border:0;border-radius:7px;padding:7px 11px;font-size:11px;font-weight:700}
+          .mtd-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:12px}
+          .mtd-kpi{background:#171f2b;border:1px solid #2b3748;border-top:3px solid #eab54a;border-radius:10px;padding:10px 12px}
+          .mtd-kpi:nth-child(2){border-top-color:#22c79a}.mtd-kpi:nth-child(3){border-top-color:#e05b82}.mtd-kpi:nth-child(4){border-top-color:#35b99b}
+          .mtd-kpi label{display:block;color:#a6b2c2;font-size:10px;font-weight:700;text-transform:uppercase}
+          .mtd-kpi strong{display:block;color:#f8fafc;font-size:23px;line-height:1.3;margin-top:3px}
+          .mtd-kpi small{color:#9aa7b8;font-size:10px}
+          .mtd-rank-wrap{overflow:auto;border:1px solid #2b3748;border-radius:9px}
+          .mtd-rank{width:100%;border-collapse:collapse;min-width:680px;font-size:11px}
+          .mtd-rank th{background:#351a2b;color:#f4b5c8;text-align:center;padding:9px 8px}
+          .mtd-rank th:first-child,.mtd-rank td:first-child{text-align:left}
+          .mtd-rank td{padding:8px;border-top:1px solid #273140;text-align:center;color:#e2e8f0}
+          .mtd-rank td:first-child{font-weight:700}
+          .mtd-rank .mtd-green{color:#42d6a5;font-weight:800}
+          .mtd-rank .mtd-gold{color:#f4c45e;font-weight:800}
+          .mtd-rank .mtd-total td{background:#302719;color:#ffe08a;font-weight:800}
+          .mtd-rank .mtd-empty{color:#9aa7b8;text-align:center;padding:18px}
+          @media(max-width:760px){.mtd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        </style>
+        <div class="mtd-head">
+          <div><h3>Produktivitas Teknisi MTD & Ranking 10 Besar</h3><div class="mtd-sub">${safe(monthLabel)} • ${safe(productivityStartDate)} s.d. ${safe(productivityEndDate)} • Berdasarkan WO PS</div></div>
+          <button type="button" class="mtd-copy no-capture" id="btnCopyMtdProductivityImage">Copy Image MTD</button>
+        </div>
+        <div class="mtd-kpis">
+          <div class="mtd-kpi"><label>Rata-rata Prod MTD</label><strong>${fmt(overallProductivity)}</strong><small>Poin / teknisi / hari aktif</small></div>
+          <div class="mtd-kpi"><label>Total PS MTD</label><strong>${fmt(totalPsWo)}</strong><small>Total WO PS: ${fmt(totalPsWo)} • Bobot poin: ${fmt(totalWeightedPoints)}</small></div>
+          <div class="mtd-kpi"><label>Teknisi Aktif PS</label><strong>${individualStats.length}</strong><small>Rata-rata aktif: ${fmt(avgActiveDays)} hari/teknisi</small></div>
+          <div class="mtd-kpi"><label>Capai Target (≥ 2,0)</label><strong>${targetAchievers} / ${individualStats.length}</strong><small>${individualStats.length ? (targetAchievers / individualStats.length * 100).toFixed(1).replace('.', ',') : '0,0'}% teknisi produktif</small></div>
+        </div>
+        <div class="mtd-rank-wrap">
+          <table class="mtd-rank">
+            <thead><tr><th>Ranking</th><th>Teknisi</th><th>PS MTD / Orang</th><th>Poin MTD / Orang</th><th>Hari Aktif</th><th>Rata-rata Produktivitas</th></tr></thead>
+            <tbody>${topTen.length ? topTen.map((item, index) => `<tr><td>${index + 1}</td><td>${safe(item.name)}</td><td class="mtd-green">${fmt(item.ps)}</td><td>${fmt(item.points)}</td><td>${item.activeDays}</td><td class="${item.productivity >= 2 ? 'mtd-gold' : ''}">${fmt(item.productivity)}</td></tr>`).join('') : `<tr><td colspan="6" class="mtd-empty">Belum ada data PS pada periode ini.</td></tr>`}</tbody>
+            <tfoot><tr class="mtd-total"><td colspan="2">RINGKASAN PERIODE</td><td>${fmt(totalPsWo / Math.max(1, individualStats.reduce((sum, item) => sum + 1, 0)))}</td><td>${fmt(totalIndividualPoints)}</td><td>${fmt(totalActiveDays)}</td><td>${fmt(overallProductivity)}</td></tr></tfoot>
+          </table>
+        </div>
+      </section>`;
 
     const dailyTotalPoints = Array(visibleDays.length).fill(0);
     const dailyTechCount = Array(visibleDays.length).fill(0);
@@ -834,6 +909,20 @@
     }
   };
 
+  window.copyMtdProductivityImage = function() {
+    const node = $('mtdProductivityCapture');
+    copyNodeAsImage(node, 'Produktivitas Teknisi MTD & Ranking 10 Besar').catch(error => {
+      console.error(error);
+      alert('Gagal menyalin gambar MTD: ' + error.message);
+    });
+  };
+
+  document.addEventListener('click', event => {
+    if (event.target.closest('#btnCopyMtdProductivityImage')) {
+      window.copyMtdProductivityImage();
+    }
+  });
+
   window.copyDailyProductivityImage = function() {
     // Hanya matriks Produktivitas PS Harian & MTD yang disalin sebagai satu gambar utuh.
     const node = document.querySelector('.daily-prod-matrix');
@@ -957,6 +1046,7 @@
     const date = ($('filterTanggal') && $('filterTanggal').value) || new Date().toISOString().slice(0, 10);
     XLSX.writeFile(workbook, `Performansi_Harian_NS_${date}.xlsx`);
   }
+
   window.exportV5Report = async function (type) {
     if (type === 'performance') {
       try {
@@ -987,6 +1077,7 @@
   };
 
   window.printV5Report = function () { window.print(); };
+
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.v5-tab').forEach(button => button.addEventListener('click', () => {
       document.querySelectorAll('.v5-tab').forEach(item => item.classList.toggle('active', item === button));
@@ -1019,6 +1110,7 @@
       }
     });
   });
+
   const previousSummary = window.dashboardSummary;
   window.dashboardSummary = function () {
     if (typeof previousSummary === 'function') previousSummary();
