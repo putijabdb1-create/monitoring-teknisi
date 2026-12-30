@@ -523,7 +523,10 @@
     }))].sort();
 
     if (!monthKeys.length) {
-      return `${mtdSummaryHtml}<section class="report-panel report-panel-wide daily-prod-matrix"><div class="report-panel-title"><h3>Produktivitas PS Harian & MTD</h3><span>Belum ada data PS PTJ yang dapat dihitung.</span></div></section>`;
+      // Jangan membaca mtdSummaryHtml di cabang ini karena ringkasan baru dibentuk
+      // setelah data bulan tersedia. Ini mencegah ReferenceError/TDZ yang dapat
+      // menghentikan seluruh dashboard, termasuk Monitoring Live.
+      return `<section class="report-panel report-panel-wide daily-prod-matrix"><div class="report-panel-title"><h3>Produktivitas PS Harian & MTD</h3><span>Belum ada data PS PTJ yang dapat dihitung.</span></div></section>`;
     }
 
     const filterDate = $('filterTanggal') && $('filterTanggal').value;
