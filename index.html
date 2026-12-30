@@ -63,6 +63,11 @@
 
             </span>
 
+            <button type="button" id="btnTheme" class="theme-toggle" aria-label="Aktifkan dark mode" title="Ganti tema">
+                <i class="bi bi-moon-stars-fill" id="themeIcon"></i>
+                <span id="themeLabel">Dark</span>
+            </button>
+
         </div>
 
 
@@ -357,6 +362,40 @@
 <script src="js/ui.js"></script>
 <script src="js/dashboard.js"></script>
 <script src="js/analytics.js"></script>
+
+<!-- Theme switcher: hanya mengubah tampilan, tidak menyentuh data/aplikasi -->
+<script>
+(function () {
+    const KEY = 'ptj-monitoring-theme';
+    const root = document.documentElement;
+    const button = document.getElementById('btnTheme');
+    const icon = document.getElementById('themeIcon');
+    const label = document.getElementById('themeLabel');
+
+    function applyTheme(theme) {
+        const dark = theme === 'dark';
+        root.setAttribute('data-theme', dark ? 'dark' : 'light');
+        if (button) {
+            button.setAttribute('aria-label', dark ? 'Aktifkan light mode' : 'Aktifkan dark mode');
+            button.setAttribute('title', dark ? 'Ganti ke Light Mode' : 'Ganti ke Dark Mode');
+        }
+        if (icon) icon.className = dark ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+        if (label) label.textContent = dark ? 'Light' : 'Dark';
+    }
+
+    let saved = 'light';
+    try { saved = localStorage.getItem(KEY) || 'light'; } catch (e) {}
+    applyTheme(saved === 'dark' ? 'dark' : 'light');
+
+    if (button) {
+        button.addEventListener('click', function () {
+            const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            applyTheme(next);
+            try { localStorage.setItem(KEY, next); } catch (e) {}
+        });
+    }
+})();
+</script>
 
 </body>
 
