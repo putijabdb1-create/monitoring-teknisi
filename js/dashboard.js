@@ -460,16 +460,39 @@
   let productivityMonth = '';
 
   function productivityDate(row) {
-    const raw = row && (row.created || row.dateCreated || row.tanggal || row.date || row.tgl);
+    // SUMBER PERIODE PRODUKTIVITAS: kolom B pada sheet BACILU.
+    // Backend mengirim kolom B melalui row.detailFields (column: "B").
+    const fields = Array.isArray(row && row.detailFields) ? row.detailFields : [];
+    const colB = fields.find(item => String(item.column || '').toUpperCase() === 'B');
+    const raw = colB && colB.value != null && String(colB.value).trim()
+      ? colB.value
+      : (row && (row.tanggalOrder || row.orderDate));
     if (raw instanceof Date && !Number.isNaN(raw.getTime())) return raw;
+
     const value = String(raw == null ? '' : raw).trim();
     if (!value) return null;
+
+    // Format tanggal Indonesia: "01 Desember 2026 NS" (abaikan teks layanan setelah tahun).
+    const monthNames = {
+      januari: 0, februari: 1, maret: 2, april: 3, mei: 4, juni: 5,
+      juli: 6, agustus: 7, september: 8, oktober: 9, november: 10, desember: 11
+    };
+    const indo = value.match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/i);
+    if (indo) {
+      const monthIndex = monthNames[indo[2].toLowerCase()];
+      if (monthIndex !== undefined) return new Date(Number(indo[3]), monthIndex, Number(indo[1]));
+    }
+
     const iso = value.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+
     const dmy = value.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
     if (dmy) return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+
     const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+    return Number.isNaN(parsed.getTime())
+      ? null
+      : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
   }
 
   function productivityPoint(row) {
