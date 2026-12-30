@@ -609,22 +609,38 @@
 
     // Ringkasan MTD dan ranking teknisi memakai rentang tanggal yang sama
     // dengan matriks di bawah. Data dihitung per orang; poin tim dibagi rata.
-    const ranking = records.map(record => ({
-      team: record.team,
-      members: record.members,
-      psPerPerson: monthData.filter(row => String(row.teknisi || '').trim() === record.team).length / record.members,
-      productivity: record.mtdPerPerson
-    })).sort((a, b) => b.psPerPerson - a.psPerPerson || b.productivity - a.productivity || a.team.localeCompare(b.team));
+    const ranking = records.map(record => {
+      const teamPs = monthData.filter(row => String(row.teknisi || '').trim() === record.team).length;
+      const psPerPerson = teamPs / record.members;
+      // Sama dengan matriks harian: rata-rata poin per orang per hari pada rentang terpilih.
+      const productivityPerPerson = record.dailyPoints.reduce((sum, value) => sum + value, 0) / visibleDays.length;
+      // Rata-rata jumlah WO PS per orang per hari pada rentang terpilih.
+      const averagePsPerPerson = psPerPerson / visibleDays.length;
+      return {
+        team: record.team,
+        members: record.members,
+        psPerPerson,
+        averagePsPerPerson,
+        productivity: productivityPerPerson
+      };
+    }).sort((a, b) => b.psPerPerson - a.psPerPerson || b.productivity - a.productivity || a.team.localeCompare(b.team));
     const totalPsMtd = monthData.length;
     const totalPointsMtd = monthData.reduce((total, row) => total + productivityPoint(row), 0);
     const activePeople = records.reduce((total, record) => total + record.members, 0);
-    const avgProductivityMtd = activePeople ? totalPointsMtd / activePeople : 0;
+    // KPI MTD memakai rata-rata harian per orang, konsisten dengan matriks bawah.
+    const avgProductivityMtd = activePeople && visibleDays.length
+      ? totalPointsMtd / activePeople / visibleDays.length
+      : 0;
+    const avgPsPerPerson = activePeople && visibleDays.length
+      ? totalPsMtd / activePeople / visibleDays.length
+      : 0;
     const activeTeams = records.length;
     const topRows = ranking.slice(0, 10).map((item, index) => `
       <tr>
         <td class="mtd-rank">${index + 1}</td>
         <td class="mtd-tech"><b>${safe(item.team)}</b><small>${item.members} orang</small></td>
         <td class="mtd-number">${fmt(item.psPerPerson)}</td>
+        <td class="mtd-number">${fmt(item.averagePsPerPerson)}</td>
         <td class="mtd-number mtd-prod">${fmt(item.productivity)}</td>
       </tr>`).join('');
     const mtdSummary = `<section class="report-panel report-panel-wide mtd-productivity-panel" id="mtdRankingCapture">
@@ -637,11 +653,11 @@
         .mtd-kpi span{display:block;color:#64748b;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.3px}
         .mtd-kpi strong{display:block;margin-top:5px;color:#153c66;font-size:23px;font-weight:850}
         .mtd-kpi em{display:block;margin-top:3px;color:#64748b;font-size:10px;font-style:normal}
-        .mtd-rank-wrap{padding:12px 14px 15px}
+        .mtd-rank-wrap{padding:9px 11px 12px}
         .mtd-rank-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px;color:#173b61;font-size:13px;font-weight:800}
-        .mtd-rank-table{width:100%;border-collapse:separate;border-spacing:0;font-size:11px}
-        .mtd-rank-table th{padding:9px 10px;background:#eaf1f8;color:#294765;text-align:left}
-        .mtd-rank-table td{padding:8px 10px;border-bottom:1px solid #e8edf3}
+        .mtd-rank-table{width:100%;border-collapse:separate;border-spacing:0;font-size:10px}
+        .mtd-rank-table th{padding:6px 8px;background:#eaf1f8;color:#294765;text-align:left}
+        .mtd-rank-table td{padding:5px 8px;border-bottom:1px solid #e8edf3}
         .mtd-rank-table tbody tr:nth-child(even){background:#f8fafc}
         .mtd-rank-table .mtd-rank{width:42px;text-align:center;color:#1d4ed8;font-weight:900}
         .mtd-tech small{display:block;margin-top:2px;color:#64748b;font-size:9px;font-weight:500}
@@ -654,10 +670,10 @@
         <div class="mtd-kpi"><span>Total PS MTD</span><strong>${totalPsMtd}</strong><em>PS selesai dalam rentang terpilih</em></div>
         <div class="mtd-kpi"><span>Total Poin Produktivitas</span><strong>${fmt(totalPointsMtd)}</strong><em>Bobot layanan sesuai ketentuan</em></div>
         <div class="mtd-kpi"><span>Teknisi Aktif</span><strong>${activePeople}</strong><em>${activeTeams} tim / kelompok</em></div>
-        <div class="mtd-kpi"><span>Rata-rata Produktivitas</span><strong>${fmt(avgProductivityMtd)}</strong><em>Poin per teknisi aktif</em></div>
+        <div class="mtd-kpi"><span>Rata-rata Produktivitas</span><strong>${fmt(avgProductivityMtd)}</strong><em>Poin / orang / hari • PS rata-rata: ${fmt(avgPsPerPerson)}</em></div>
       </div>
       <div class="mtd-rank-wrap"><div class="mtd-rank-title"><span>10 Besar Teknisi — PS Terbanyak & Produktivitas</span><small>Urutan berdasarkan PS per orang</small></div>
-        <table class="mtd-rank-table"><thead><tr><th style="width:42px">Rank</th><th>Tim / Teknisi</th><th style="text-align:center">PS / Orang</th><th style="text-align:center">Produktivitas / Orang</th></tr></thead><tbody>${topRows || '<tr><td colspan="4" style="text-align:center;padding:16px">Belum ada data PS pada rentang ini.</td></tr>'}</tbody></table>
+        <table class="mtd-rank-table"><thead><tr><th style="width:42px">Rank</th><th>Tim / Teknisi</th><th style="text-align:center">PS MTD / Orang</th><th style="text-align:center">Rata-Rata PS / Orang / Hari</th><th style="text-align:center">Produktivitas / Orang / Hari</th></tr></thead><tbody>${topRows || '<tr><td colspan="5" style="text-align:center;padding:16px">Belum ada data PS pada rentang ini.</td></tr>'}</tbody></table>
       </div>
     </section>`;
 
