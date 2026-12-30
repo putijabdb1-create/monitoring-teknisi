@@ -458,6 +458,8 @@
   // Hanya WO PS dari teknisi berlabel PTJ; poin tim dibagi rata.
   // ------------------------------------------------------------
   let productivityMonth = '';
+  let productivityStartDate = '';
+  let productivityEndDate = '';
 
   function productivityDate(row) {
     // SUMBER PERIODE PRODUKTIVITAS: kolom B pada sheet BACILU.
@@ -532,29 +534,43 @@
     const month = productivityMonth;
     const [year, monthNum] = month.split('-').map(Number);
     const daysInMonth = new Date(year, monthNum, 0).getDate();
+    const monthFirst = `${month}-01`;
+    const monthLast = `${month}-${String(daysInMonth).padStart(2, '0')}`;
+
+    // Default tampilan: satu bulan penuh. Pengguna dapat memilih tanggal awal/akhir
+    // dalam bulan yang sama untuk mempersempit matriks.
+    if (!productivityStartDate || productivityStartDate.slice(0, 7) !== month) productivityStartDate = monthFirst;
+    if (!productivityEndDate || productivityEndDate.slice(0, 7) !== month) productivityEndDate = monthLast;
+    if (productivityStartDate > productivityEndDate) productivityEndDate = productivityStartDate;
+
+    const startDay = Number(productivityStartDate.slice(8, 10));
+    const endDay = Number(productivityEndDate.slice(8, 10));
+    const visibleDays = Array.from({ length: endDay - startDay + 1 }, (_, i) => startDay + i);
     const monthData = valid.filter(row => {
       const d = productivityDate(row);
-      return d.getFullYear() === year && d.getMonth() + 1 === monthNum;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return key >= productivityStartDate && key <= productivityEndDate;
     });
 
     const teams = groupBy(monthData, row => String(row.teknisi || '').trim());
     const records = Object.entries(teams).map(([team, items]) => {
       const members = technicianCount(team);
-      const dailyPoints = Array(daysInMonth).fill(0);
-      const dailyRawPoints = Array(daysInMonth).fill(0);
+      const dailyPoints = Array(visibleDays.length).fill(0);
+      const dailyRawPoints = Array(visibleDays.length).fill(0);
       items.forEach(row => {
         const d = productivityDate(row);
         const point = productivityPoint(row);
-        dailyRawPoints[d.getDate() - 1] += point;
-        dailyPoints[d.getDate() - 1] += point / members;
+        const rangeIndex = d.getDate() - startDay;
+        dailyRawPoints[rangeIndex] += point;
+        dailyPoints[rangeIndex] += point / members;
       });
       const totalPoints = dailyRawPoints.reduce((a, b) => a + b, 0);
       const mtdPerPerson = totalPoints / members;
       return { team, members, dailyPoints, dailyRawPoints, totalPoints, mtdPerPerson };
     }).sort((a, b) => b.mtdPerPerson - a.mtdPerPerson || a.team.localeCompare(b.team));
 
-    const dailyTotalPoints = Array(daysInMonth).fill(0);
-    const dailyTechCount = Array(daysInMonth).fill(0);
+    const dailyTotalPoints = Array(visibleDays.length).fill(0);
+    const dailyTechCount = Array(visibleDays.length).fill(0);
     records.forEach(record => record.dailyRawPoints.forEach((value, i) => {
       dailyTotalPoints[i] += value;
       if (value > 0) dailyTechCount[i] += record.members;
@@ -571,7 +587,7 @@
       return `<option value="${key}" ${key === month ? 'selected' : ''}>${safe(label)}</option>`;
     }).join('');
 
-    const headDays = Array.from({ length: daysInMonth }, (_, i) => `<th>${i + 1}</th>`).join('');
+    const headDays = visibleDays.map(day => `<th>${day}</th>`).join('');
     const body = records.map(record => {
       const cells = record.dailyPoints.map(value => {
         const active = value > 0;
@@ -592,7 +608,7 @@
         .daily-prod-matrix .report-panel-title h3{color:#fff;font-size:16px;font-weight:800}
         .daily-prod-matrix .report-panel-title span{color:#d8e8f8}
         .dp-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;background:#f5f8fc;border-bottom:1px solid #e2e8f0}
-        .dp-actions{display:flex;align-items:center;gap:8px}.dp-actions.no-capture{display:none}.dp-toolbar label{font-size:12px;font-weight:700;color:#334155;display:flex;align-items:center;gap:8px}
+        .dp-actions{display:flex;align-items:center;gap:8px}.dp-toolbar label{font-size:12px;font-weight:700;color:#334155;display:flex;align-items:center;gap:8px}
         .dp-toolbar select{border:1px solid #cbd5e1;border-radius:8px;padding:7px 10px;background:#fff;color:#0f172a;font-weight:600}
         .dp-legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:#64748b;font-size:11px}
         .dp-legend span{display:inline-flex;align-items:center;gap:5px}.dp-dot{width:9px;height:9px;border-radius:3px;display:inline-block}
@@ -616,13 +632,19 @@
         @media(max-width:700px){.dp-table th,.dp-table td{padding:6px 4px;min-width:30px}.dp-table .dp-team{min-width:135px}}
       </style>
       <div class="report-panel-title"><h3>Produktivitas PS Harian & MTD</h3><span>Distribusi poin PS per tim dan per tanggal</span></div>
-      <div class="dp-toolbar"><label>Periode <select id="dailyProductivityMonth">${options}</select></label><div class="dp-actions no-capture"><button type="button" class="btn btn-success btn-sm" id="btnCopyDailyProductivityImage"><i class="bi bi-clipboard-image"></i> Copy Gambar</button></div><div class="dp-legend"><span><i class="dp-dot" style="background:#dbeafe"></i>Produktivitas</span><span><i class="dp-dot" style="background:#bbf7d0"></i>≥ 2,00 poin</span><span>MTD = akumulasi bulan terpilih</span></div></div>
-      <div class="dp-table-wrap"><table class="dp-table"><thead><tr><th class="dp-team">TIM / TEKNISI</th>${headDays}<th>TOTAL MTD</th></tr></thead>
-      <tbody>${body || `<tr><td colspan="${daysInMonth + 2}">Belum ada data PS.</td></tr>`}</tbody>
+      <div class="dp-toolbar">
+        <label>Bulan <select id="dailyProductivityMonth">${options}</select></label>
+        <label>Dari <input type="date" id="dailyProductivityStart" min="${monthFirst}" max="${monthLast}" value="${productivityStartDate}"></label>
+        <label>Sampai <input type="date" id="dailyProductivityEnd" min="${monthFirst}" max="${monthLast}" value="${productivityEndDate}"></label>
+        <div class="dp-actions no-capture"><button type="button" class="btn btn-success btn-sm" id="btnCopyDailyProductivityImage"><i class="bi bi-clipboard-image"></i> Copy Gambar</button></div>
+        <div class="dp-legend"><span><i class="dp-dot" style="background:#dbeafe"></i>Produktivitas</span><span><i class="dp-dot" style="background:#bbf7d0"></i>≥ 2,00 poin</span><span>Total untuk rentang tanggal terpilih</span></div>
+      </div>
+      <div class="dp-table-wrap"><table class="dp-table"><thead><tr><th class="dp-team">TIM / TEKNISI</th>${headDays}<th>TOTAL PERIODE</th></tr></thead>
+      <tbody>${body || `<tr><td colspan="${visibleDays.length + 2}">Belum ada data PS.</td></tr>`}</tbody>
       <tfoot><tr><th>TOTAL POIN PS</th>${totalCells}<td class="dp-total">${fmt(monthTotalPoints)}</td></tr>
       <tr><th>TEKNISI AKTIF</th>${techCells}<td>${monthTechCount}</td></tr>
       <tr><th>PROD / TEKNISI</th>${avgCells}<td class="dp-average">${fmt(monthAverage)}</td></tr></tfoot></table></div>
-      <div class="dp-note"><b>Perhitungan:</b> HSI, NS, PDA, VULA, WMS = 1 poin/WO; MO dan ORBIT = 0,25 poin/WO. Sumber data diambil dari seluruh data Google Sheets yang dimuat backend (tidak terpengaruh filter tanggal/teknisi/work zone pada laporan per jam). Hanya status progres PS dan nama teknisi berawalan PTJ yang dihitung. Poin tim dibagi rata ke jumlah anggota (pemisah nama menggunakan tanda &amp;). Total poin PS pada footer adalah poin bruto; kolom TOTAL MTD tiap tim adalah poin per anggota tim.</div>
+      <div class="dp-note"><b>Perhitungan:</b> HSI, NS, PDA, VULA, WMS = 1 poin/WO; MO dan ORBIT = 0,25 poin/WO. Sumber data diambil dari seluruh data Google Sheets yang dimuat backend (tidak terpengaruh filter tanggal/teknisi/work zone pada laporan per jam). Hanya status progres PS dan nama teknisi berawalan PTJ yang dihitung. Poin tim dibagi rata ke jumlah anggota (pemisah nama menggunakan tanda &amp;). Total poin PS pada footer adalah poin bruto; kolom TOTAL PERIODE tiap tim adalah poin per anggota tim untuk rentang tanggal terpilih.</div>
     </section>`;
   }
 
@@ -971,6 +993,23 @@
     document.addEventListener('change', event => {
       if (event.target && event.target.id === 'dailyProductivityMonth') {
         productivityMonth = event.target.value;
+        productivityStartDate = `${productivityMonth}-01`;
+        const [y, m] = productivityMonth.split('-').map(Number);
+        productivityEndDate = `${productivityMonth}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
+        renderProductivity();
+      }
+      if (event.target && event.target.id === 'dailyProductivityStart') {
+        productivityStartDate = event.target.value;
+        if (productivityStartDate && productivityEndDate && productivityStartDate > productivityEndDate) {
+          productivityEndDate = productivityStartDate;
+        }
+        renderProductivity();
+      }
+      if (event.target && event.target.id === 'dailyProductivityEnd') {
+        productivityEndDate = event.target.value;
+        if (productivityStartDate && productivityEndDate && productivityEndDate < productivityStartDate) {
+          productivityStartDate = productivityEndDate;
+        }
         renderProductivity();
       }
     });
