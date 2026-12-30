@@ -636,7 +636,7 @@
         <label>Bulan <select id="dailyProductivityMonth">${options}</select></label>
         <label>Dari <input type="date" id="dailyProductivityStart" min="${monthFirst}" max="${monthLast}" value="${productivityStartDate}"></label>
         <label>Sampai <input type="date" id="dailyProductivityEnd" min="${monthFirst}" max="${monthLast}" value="${productivityEndDate}"></label>
-        <div class="dp-actions no-capture"><button type="button" class="btn btn-success btn-sm" id="btnCopyDailyProductivityImage"><i class="bi bi-clipboard-image"></i> Copy Gambar</button></div>
+        <div class="dp-actions no-capture"><button type="button" class="btn btn-success btn-sm" id="btnCopyDailyProductivityImage"><i class="bi bi-clipboard-image"></i> Copy 1 Gambar (Semua Produktivitas)</button></div>
         <div class="dp-legend"><span><i class="dp-dot" style="background:#dbeafe"></i>Produktivitas</span><span><i class="dp-dot" style="background:#bbf7d0"></i>≥ 2,00 poin</span><span>Total untuk rentang tanggal terpilih</span></div>
       </div>
       <div class="dp-table-wrap"><table class="dp-table"><thead><tr><th class="dp-team">TIM / TEKNISI</th>${headDays}<th>TOTAL PERIODE</th></tr></thead>
@@ -684,14 +684,14 @@
       const areaIndex = AREA_ORDER.indexOf(area) + 1;
       const areaCapture = `productivityAreaCapture${areaIndex}`;
       const areaTable = `<div class="sto-section area-section"><div class="sto-section-head"><b>${safe(area)}</b><span>${list.length} kelompok teknisi • ${totals.total} WO • ${totals.ps} PS</span></div><div class="report-table-wrap hourly-table-wrap"><table class="report-table productivity-hour-table"><thead><tr><th rowspan="2">Nama Teknisi</th><th rowspan="2">Sektor / Work Zone</th><th rowspan="2">JML<br>Teknisi</th><th rowspan="2">Order</th>${HOUR_BUCKETS.map(hour => `<th colspan="3">${hour}:00</th>`).join('')}<th colspan="6">TOTAL ORDER</th></tr><tr>${HOUR_BUCKETS.map(() => '<th>PS</th><th>Estimasi</th><th>Kendala</th>').join('')}<th>PS</th><th>Estimasi</th><th>Kendala</th><th>Sisa WO</th><th>Belum Order</th><th>PROD</th></tr></thead><tbody>${body}</tbody><tfoot><tr><th colspan="2">SUBTOTAL ${safe(area)}</th><th>${totals.tech}</th><th>${totals.total}</th>${hourTotals}<th>${totals.ps}</th><th>${totals.estimasi}</th><th>${totals.kendala}</th><th>${totals.sisa}</th><th>${totals.belum}</th><th>${totals.prod.toFixed(2).replace('.', ',')}</th></tr></tfoot></table></div></div>`;
-      return `<div class="area-report-block"><div class="area-copy-toolbar no-capture"><b>${safe(area)}</b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btn btn-outline-primary btn-sm" onclick="copyV5AreaText(${areaIndex})"><i class="bi bi-clipboard"></i> Copy Teks ${safe(area)}</button><button type="button" class="btn btn-success btn-sm" onclick="copyV5AreaImage(${areaIndex})"><i class="bi bi-clipboard-image"></i> Copy Gambar ${safe(area)}</button></div></div><div class="area-capture" id="${areaCapture}">${reportHeader('PRODUKTIVITAS TEKNISI PER JAM', area)}${areaTable}<div class="capture-footer">PT PUTRA TIMUR JAYA • ${safe(area)} • Periode ${safe(reportDate())} • Sumber jam AU dan status progres AV</div></div></div>`;
+      return `<div class="area-report-block"><div class="area-copy-toolbar no-capture"><b>${safe(area)}</b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btn btn-outline-primary btn-sm" onclick="copyV5AreaText(${areaIndex})"><i class="bi bi-clipboard"></i> Copy Teks ${safe(area)}</button></div></div><div class="area-capture" id="${areaCapture}">${reportHeader('PRODUKTIVITAS TEKNISI PER JAM', area)}${areaTable}<div class="capture-footer">PT PUTRA TIMUR JAYA • ${safe(area)} • Periode ${safe(reportDate())} • Sumber jam AU dan status progres AV</div></div></div>`;
     }).join('');
 
     const note = `<div class="report-data-note compact-note"><b>Pembagian area:</b> AREA 1 = CMI + NJG; AREA 2 = BTJ + CLL + GNH. Nama teknisi yang sama pada beberapa STO dalam satu area digabung menjadi satu baris; jumlah WO dan progres dijumlahkan. <b>Sumber perhitungan:</b> Jam update AU (JAM), status progres AV (STATUS). <b>${jamFilled}/${data.length}</b> baris memiliki jam terbaca; <b>${progressFilled}/${data.length}</b> baris memiliki status progres. Baris tanpa jam tetap masuk total area tetapi tidak ke bucket jam. PROD = jumlah PS dibagi jumlah personel pada nama teknisi (dipisahkan tanda &). ${unmappedCount ? `<b>Perhatian:</b> ${unmappedCount} baris work zone tidak dikenali dan tidak dimasukkan ke dua area.` : ''}</div>`;
 
     const target = $('productivityReport');
     if (target) {
-      target.innerHTML = `<div class="report-capture productivity-capture" id="productivityCapture">${reportHeader('PRODUKTIVITAS TEKNISI', 'Produktivitas PS harian dan MTD, dilanjutkan rekap progres per jam')} ${renderDailyProductivityMatrix(data)}<div class="report-kpis">${kpi('Kelompok Teknisi', records.length)}${kpi('Total WO', data.length)}${kpi('PS', allPs)}${kpi('Estimasi PS', allEstimate)}${kpi('Kendala', allKendala)}${kpi('Sisa Order', allSisa)}${kpi('Belum Order', allBelum)}</div><div class="report-panel report-panel-wide"><div class="report-panel-title"><h3>Rekap Produktivitas per Teknisi dan Jam</h3><span>Jam 11 • 14 • 16 • 18 • 20</span></div>${reportSections || '<p class="report-muted">Belum ada data pada filter ini.</p>'}</div>${note}<div class="capture-footer">Sumber: Spreadsheet operasional BACILU • Jam AU • Status progres AV • Status monitoring AF tetap terpisah</div></div>`;
+      target.innerHTML = `<div class="report-capture productivity-capture" id="productivityCapture">${reportHeader('PRODUKTIVITAS TEKNISI', 'Produktivitas PS harian dan MTD, dilanjutkan rekap progres per jam')} ${renderDailyProductivityMatrix(allFetchedRows())}<div class="report-kpis">${kpi('Kelompok Teknisi', records.length)}${kpi('Total WO', data.length)}${kpi('PS', allPs)}${kpi('Estimasi PS', allEstimate)}${kpi('Kendala', allKendala)}${kpi('Sisa Order', allSisa)}${kpi('Belum Order', allBelum)}</div><div class="report-panel report-panel-wide"><div class="report-panel-title"><h3>Rekap Produktivitas per Teknisi dan Jam</h3><span>Jam 11 • 14 • 16 • 18 • 20</span></div>${reportSections || '<p class="report-muted">Belum ada data pada filter ini.</p>'}</div>${note}<div class="capture-footer">Sumber: Spreadsheet operasional BACILU • Jam AU • Status progres AV • Status monitoring AF tetap terpisah</div></div>`;
     }
   }
 
@@ -829,8 +829,9 @@
   };
 
   window.copyDailyProductivityImage = function() {
-    const node = document.querySelector('.daily-prod-matrix');
-    copyNodeAsImage(node, 'Produktivitas PS Harian & MTD').catch(error => {
+    // Satu gambar utuh: matriks harian/MTD + KPI + seluruh rekap produktivitas per jam.
+    const node = $('productivityCapture');
+    copyNodeAsImage(node, 'Laporan Produktivitas Teknisi lengkap').catch(error => {
       console.error(error);
       alert('Belum bisa menyalin gambar produktivitas: ' + error.message);
     });
