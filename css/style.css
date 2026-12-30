@@ -1234,3 +1234,532 @@ ACTIVE FILTER
 :root[data-theme="dark"] .wo-status{
   filter:saturate(1.08);
 }
+
+
+/* ==========================================================
+   PTJ DARK THEME POLISH V2
+   Scope: report cards, KPI tiles, productivity and analytics.
+   Light theme is untouched. Status colors remain unchanged.
+   ========================================================== */
+:root[data-theme="dark"]{
+  --ptj-bg:#0b1422;
+  --ptj-panel:#172436;
+  --ptj-panel-alt:#1d2d42;
+  --ptj-panel-soft:#202f43;
+  --ptj-line:#34465d;
+  --ptj-text:#edf3fb;
+  --ptj-muted:#b1bfd0;
+  --ptj-blue:#65a9ff;
+  --ptj-green:#42d6a0;
+  --ptj-amber:#f2c66d;
+  --ptj-red:#ff8585;
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .app{
+  background:var(--ptj-bg)!important;
+  color:var(--ptj-text)!important;
+}
+:root[data-theme="dark"] .dashboard-card .card-item{
+  background:linear-gradient(145deg,#1b2a3e,#172436)!important;
+  border:1px solid #2e425b!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.2)!important;
+}
+:root[data-theme="dark"] .card-item small,
+:root[data-theme="dark"] .card-item label{
+  color:#b8c7d9!important;
+}
+:root[data-theme="dark"] .card-item h3,
+:root[data-theme="dark"] .card-item strong{
+  color:#f5f8fd!important;
+}
+:root[data-theme="dark"] .filter input,
+:root[data-theme="dark"] .filter select,
+:root[data-theme="dark"] .multi-btn,
+:root[data-theme="dark"] .multi-dropdown,
+:root[data-theme="dark"] .multi-list,
+:root[data-theme="dark"] .multi-item,
+:root[data-theme="dark"] .multi-dropdown input{
+  background:#1b2a3e!important;
+  color:#edf3fb!important;
+  border-color:#40546e!important;
+}
+:root[data-theme="dark"] .multi-item:hover,
+:root[data-theme="dark"] .multi-selected{
+  background:#29415e!important;
+  color:#fff!important;
+}
+:root[data-theme="dark"] .nav-tabs,
+:root[data-theme="dark"] .tab-buttons,
+:root[data-theme="dark"] .nav-link:not(.active),
+:root[data-theme="dark"] .tab-btn:not(.active){
+  background:#1a293c!important;
+  color:#c8d5e5!important;
+  border-color:#34465d!important;
+}
+:root[data-theme="dark"] .nav-link.active,
+:root[data-theme="dark"] .tab-btn.active{
+  background:#245bb5!important;
+  color:#fff!important;
+}
+:root[data-theme="dark"] .left-panel,
+:root[data-theme="dark"] .center-panel,
+:root[data-theme="dark"] .right-panel,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .report-panel,
+:root[data-theme="dark"] .report-card,
+:root[data-theme="dark"] .report-container,
+:root[data-theme="dark"] .report-section,
+:root[data-theme="dark"] .report-box,
+:root[data-theme="dark"] .analytics-card,
+:root[data-theme="dark"] .analytics-box,
+:root[data-theme="dark"] .kpi-card,
+:root[data-theme="dark"] .kpi-box,
+:root[data-theme="dark"] .summary-card,
+:root[data-theme="dark"] .metric-card,
+:root[data-theme="dark"] .area-card,
+:root[data-theme="dark"] .area-panel,
+:root[data-theme="dark"] .prod-card,
+:root[data-theme="dark"] .productivity-card,
+:root[data-theme="dark"] .productivity-panel,
+:root[data-theme="dark"] .mtd-productivity-panel{
+  background:linear-gradient(145deg,#1b2a3e,#172436)!important;
+  color:var(--ptj-text)!important;
+  border-color:var(--ptj-line)!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.18)!important;
+}
+:root[data-theme="dark"] [class*="report"] [class*="kpi"],
+:root[data-theme="dark"] [class*="report"] [class*="metric"],
+:root[data-theme="dark"] [class*="report"] [class*="summary"],
+:root[data-theme="dark"] [class*="analytics"] [class*="kpi"],
+:root[data-theme="dark"] [class*="analytics"] [class*="card"],
+:root[data-theme="dark"] [class*="productivity"] [class*="kpi"],
+:root[data-theme="dark"] [class*="productivity"] [class*="summary"]{
+  background:#22334a!important;
+  color:#edf3fb!important;
+  border-color:#3b506a!important;
+}
+:root[data-theme="dark"] .report-panel h1,
+:root[data-theme="dark"] .report-panel h2,
+:root[data-theme="dark"] .report-panel h3,
+:root[data-theme="dark"] .report-panel h4,
+:root[data-theme="dark"] .report-panel strong,
+:root[data-theme="dark"] [class*="report"] h1,
+:root[data-theme="dark"] [class*="report"] h2,
+:root[data-theme="dark"] [class*="report"] h3,
+:root[data-theme="dark"] [class*="report"] h4,
+:root[data-theme="dark"] [class*="report"] strong,
+:root[data-theme="dark"] [class*="productivity"] h1,
+:root[data-theme="dark"] [class*="productivity"] h2,
+:root[data-theme="dark"] [class*="productivity"] h3,
+:root[data-theme="dark"] [class*="productivity"] h4,
+:root[data-theme="dark"] [class*="productivity"] strong{
+  color:#f1f6fc!important;
+}
+:root[data-theme="dark"] .report-panel p,
+:root[data-theme="dark"] .report-panel small,
+:root[data-theme="dark"] [class*="report"] p,
+:root[data-theme="dark"] [class*="report"] small,
+:root[data-theme="dark"] [class*="productivity"] small,
+:root[data-theme="dark"] [class*="analytics"] small{
+  color:#b5c4d6!important;
+}
+:root[data-theme="dark"] .report-panel table,
+:root[data-theme="dark"] [class*="report"] table,
+:root[data-theme="dark"] [class*="productivity"] table,
+:root[data-theme="dark"] [class*="analytics"] table{
+  background:#172436!important;
+  color:#eaf1f9!important;
+  border-color:#3b506a!important;
+}
+:root[data-theme="dark"] .report-panel table th,
+:root[data-theme="dark"] [class*="report"] table th,
+:root[data-theme="dark"] [class*="productivity"] table th,
+:root[data-theme="dark"] [class*="analytics"] table th{
+  background:#263a54!important;
+  color:#f2f6fc!important;
+  border-color:#405670!important;
+}
+:root[data-theme="dark"] .report-panel table td,
+:root[data-theme="dark"] [class*="report"] table td,
+:root[data-theme="dark"] [class*="productivity"] table td,
+:root[data-theme="dark"] [class*="analytics"] table td{
+  background:#1a2a3e!important;
+  color:#e3ebf5!important;
+  border-color:#344960!important;
+}
+:root[data-theme="dark"] .report-panel table tbody tr:nth-child(even) td,
+:root[data-theme="dark"] [class*="report"] table tbody tr:nth-child(even) td,
+:root[data-theme="dark"] [class*="productivity"] table tbody tr:nth-child(even) td{
+  background:#203149!important;
+}
+:root[data-theme="dark"] .report-panel table tbody tr:hover td,
+:root[data-theme="dark"] [class*="report"] table tbody tr:hover td,
+:root[data-theme="dark"] [class*="productivity"] table tbody tr:hover td{
+  background:#2a405c!important;
+}
+:root[data-theme="dark"] .mtd-productivity-panel .mtd-kpi{
+  background:linear-gradient(145deg,#22354c,#1b2b40)!important;
+  border-color:#405670!important;
+}
+:root[data-theme="dark"] .mtd-productivity-panel .mtd-kpi span,
+:root[data-theme="dark"] .mtd-productivity-panel .mtd-kpi em{
+  color:#b8c8da!important;
+}
+:root[data-theme="dark"] .mtd-productivity-panel .mtd-kpi strong{
+  color:#f5f8fd!important;
+}
+:root[data-theme="dark"] .mtd-rank-table th{
+  background:#263b55!important;
+  color:#eaf2fb!important;
+}
+:root[data-theme="dark"] .mtd-rank-table td{
+  background:#1b2b40!important;
+  color:#e8f0f8!important;
+  border-color:#354a63!important;
+}
+:root[data-theme="dark"] .mtd-rank-table tbody tr:nth-child(even) td{
+  background:#22344b!important;
+}
+:root[data-theme="dark"] .mtd-rank-table .mtd-prod{
+  color:#56dfaa!important;
+}
+:root[data-theme="dark"] .cause-section-heading{
+  border-color:#344960!important;
+}
+:root[data-theme="dark"] .cause-section-heading h3{
+  color:#f0f5fb!important;
+}
+:root[data-theme="dark"] .cause-section-heading p{
+  color:#b7c6d8!important;
+}
+:root[data-theme="dark"] .cause-card.customer .cause-card-total strong{
+  color:#f4cf68!important;
+}
+:root[data-theme="dark"] .cause-card.technical .cause-card-total strong{
+  color:#ff9292!important;
+}
+:root[data-theme="dark"] .cause-card.other .cause-card-total strong{
+  color:#aebcff!important;
+}
+:root[data-theme="dark"] .cause-item>span{
+  color:#e7eef8!important;
+}
+:root[data-theme="dark"] .cause-item small{
+  color:#b2c0d1!important;
+}
+:root[data-theme="dark"] .cause-count{
+  background:#29425e!important;
+  color:#f0f6ff!important;
+  border:1px solid #496987!important;
+}
+:root[data-theme="dark"] .cause-detail-table th{
+  background:#2a405b!important;
+  color:#f2f6fc!important;
+}
+:root[data-theme="dark"] .cause-detail-table td{
+  background:#1b2b40!important;
+  color:#e8f0f8!important;
+}
+:root[data-theme="dark"] .leaflet-popup-content-wrapper,
+:root[data-theme="dark"] .leaflet-popup-tip{
+  background:#1b2b40!important;
+  color:#edf3fb!important;
+}
+:root[data-theme="dark"] .leaflet-popup-content{
+  color:#edf3fb!important;
+}
+:root[data-theme="dark"] .btn-light,
+:root[data-theme="dark"] .btn-outline-secondary{
+  background:#263a54!important;
+  color:#eaf2fb!important;
+  border-color:#49617c!important;
+}
+:root[data-theme="dark"] .btn-light:hover,
+:root[data-theme="dark"] .btn-outline-secondary:hover{
+  background:#304a69!important;
+}
+:root[data-theme="dark"] .table-responsive,
+:root[data-theme="dark"] .report-table-wrap{
+  background:#172436!important;
+  border-color:#344960!important;
+}
+
+
+/* ============================================================
+   PTJ DARK MODE — PROFESSIONAL COLOUR & SEMANTIC CONTRAST
+   Only applies when html[data-theme="dark"]. Light mode untouched.
+   Do not neutralize operational meaning colours.
+   ============================================================ */
+:root[data-theme="dark"]{
+  --ptj-dm-bg:#0d1726;
+  --ptj-dm-panel:#17263a;
+  --ptj-dm-panel2:#1d3048;
+  --ptj-dm-panel3:#233a55;
+  --ptj-dm-line:#3b526d;
+  --ptj-dm-text:#f1f5fb;
+  --ptj-dm-muted:#bdcadd;
+  --ptj-dm-blue:#78b7ff;
+  --ptj-dm-green:#4cdda5;
+  --ptj-dm-yellow:#ffd36a;
+  --ptj-dm-red:#ff8585;
+  --ptj-dm-purple:#b9a2ff;
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .app,
+:root[data-theme="dark"] #content,
+:root[data-theme="dark"] main{
+  background:var(--ptj-dm-bg)!important;
+  color:var(--ptj-dm-text)!important;
+}
+:root[data-theme="dark"] .dashboard-card .card-item,
+:root[data-theme="dark"] .left-panel,
+:root[data-theme="dark"] .center-panel,
+:root[data-theme="dark"] .right-panel,
+:root[data-theme="dark"] .report-panel,
+:root[data-theme="dark"] .report-capture,
+:root[data-theme="dark"] .area-report-block,
+:root[data-theme="dark"] .area-capture,
+:root[data-theme="dark"] .performance-area-card,
+:root[data-theme="dark"] .analytics-rangebar,
+:root[data-theme="dark"] .cause-card,
+:root[data-theme="dark"] .cause-detail,
+:root[data-theme="dark"] .mtd-productivity-panel{
+  background:linear-gradient(150deg,#1b2c42 0%,#17263a 100%)!important;
+  color:var(--ptj-dm-text)!important;
+  border-color:var(--ptj-dm-line)!important;
+  box-shadow:0 5px 18px rgba(0,0,0,.20)!important;
+}
+:root[data-theme="dark"] .panel-title,
+:root[data-theme="dark"] .area-copy-toolbar,
+:root[data-theme="dark"] .report-panel-title,
+:root[data-theme="dark"] .cause-card-head{
+  background:linear-gradient(90deg,#263e5b,#20344d)!important;
+  color:#f3f7fd!important;
+  border-color:#405a77!important;
+}
+:root[data-theme="dark"] .card-item small,
+:root[data-theme="dark"] .wo-tech,
+:root[data-theme="dark"] .report-panel small,
+:root[data-theme="dark"] .capture-meta,
+:root[data-theme="dark"] .performance-area-kpis small,
+:root[data-theme="dark"] .performance-area-kpis em,
+:root[data-theme="dark"] .analytics-rangebar label,
+:root[data-theme="dark"] .analytics-rangebar span,
+:root[data-theme="dark"] .cause-card-name small,
+:root[data-theme="dark"] .cause-card-total small{
+  color:#c1cede!important;
+}
+:root[data-theme="dark"] h1,
+:root[data-theme="dark"] h2,
+:root[data-theme="dark"] h3,
+:root[data-theme="dark"] h4,
+:root[data-theme="dark"] h5,
+:root[data-theme="dark"] strong,
+:root[data-theme="dark"] .wo-title,
+:root[data-theme="dark"] .tech-name,
+:root[data-theme="dark"] .performance-area-head h3{
+  color:#f4f7fc!important;
+}
+:root[data-theme="dark"] input:not([type=checkbox]):not([type=radio]),
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] .form-control,
+:root[data-theme="dark"] .multi-btn,
+:root[data-theme="dark"] .multi-dropdown{
+  background:#142238!important;
+  color:#f0f5fc!important;
+  border-color:#4a6380!important;
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder{
+  color:#a8b7ca!important;
+}
+:root[data-theme="dark"] .multi-item{color:#eaf1fa!important}
+:root[data-theme="dark"] .multi-item:hover,
+:root[data-theme="dark"] .multi-selected{background:#294968!important;color:#fff!important}
+:root[data-theme="dark"] .nav-link:not(.active),
+:root[data-theme="dark"] .tab-btn:not(.active){
+  background:#1c3048!important;color:#d8e5f5!important;border-color:#405a77!important;
+}
+:root[data-theme="dark"] .nav-link.active,
+:root[data-theme="dark"] .tab-btn.active{
+  background:linear-gradient(135deg,#2563c7,#347fe0)!important;color:#fff!important;
+  box-shadow:0 3px 10px rgba(37,99,199,.25)!important;
+}
+:root[data-theme="dark"] .wo-card{
+  background:linear-gradient(145deg,#1d3048,#192a40)!important;
+  color:#f0f5fb!important;border-color:#405a77!important;
+  border-left-color:#4b9bff!important;
+}
+:root[data-theme="dark"] .wo-card:hover{background:#29415d!important}
+:root[data-theme="dark"] #detailWO th{color:#bdcadd!important}
+:root[data-theme="dark"] #detailWO td{color:#f0f5fb!important}
+
+/* Report KPI tiles: saturated accent rails, readable figures. */
+:root[data-theme="dark"] .report-kpi,
+:root[data-theme="dark"] .kpi-card,
+:root[data-theme="dark"] .analytics-kpi,
+:root[data-theme="dark"] .performance-ns-kpis>div,
+:root[data-theme="dark"] .performance-area-kpis>div,
+:root[data-theme="dark"] .mtd-kpi{
+  background:linear-gradient(145deg,#223751,#1b2c42)!important;
+  border:1px solid #405a77!important;
+  color:#f4f7fc!important;
+  box-shadow:inset 0 3px 0 rgba(103,174,255,.85),0 3px 10px rgba(0,0,0,.12)!important;
+}
+:root[data-theme="dark"] .performance-area-card:nth-child(1){border-top-color:#55a7ff!important}
+:root[data-theme="dark"] .performance-area-card:nth-child(2){border-top-color:#42d6a0!important}
+:root[data-theme="dark"] .performance-area-head span{
+  background:#294968!important;color:#cfe6ff!important;border:1px solid #4b7197!important;
+}
+:root[data-theme="dark"] .performance-progress>div:first-child{color:#c9d5e4!important}
+:root[data-theme="dark"] .performance-progress .target-track{background:#34465d!important}
+:root[data-theme="dark"] .performance-progress .target-track span{
+  background:linear-gradient(90deg,#4b9dff 0%,#37d39b 100%)!important;
+}
+
+/* Keep operational performance meaning: done=green, estimate=amber, issue=red. */
+:root[data-theme="dark"] .report-performance-ns-table .num-done{
+  background:#123e35!important;color:#68e6b2!important;border-color:#236b58!important;
+}
+:root[data-theme="dark"] .report-performance-ns-table .num-estimate{
+  background:#49391b!important;color:#ffd36a!important;border-color:#80632a!important;
+}
+:root[data-theme="dark"] .report-performance-ns-table .num-issue{
+  background:#4a252b!important;color:#ff9999!important;border-color:#81404a!important;
+}
+:root[data-theme="dark"] .performance-area-kpis .positive{color:#55e0a8!important}
+:root[data-theme="dark"] .performance-area-kpis .negative{color:#ff8585!important}
+:root[data-theme="dark"] .analytics-good{color:#55e0a8!important}
+:root[data-theme="dark"] .analytics-bad{color:#ff8585!important}
+
+/* Heatmap: explicitly preserve the green / yellow / red interpretation. */
+:root[data-theme="dark"] .ratio-heat-wrap{
+  background:#142238!important;border-color:#405a77!important;
+}
+:root[data-theme="dark"] .ratio-heat-table th{
+  background:#29415d!important;color:#f0f5fc!important;border-color:#49627e!important;
+}
+:root[data-theme="dark"] .ratio-heat-table .ratio-sto{
+  background:#203750!important;color:#f2f6fc!important;
+}
+:root[data-theme="dark"] .ratio-heat-table td:last-child{
+  background:#203750!important;
+}
+:root[data-theme="dark"] .ratio-cell.good{
+  background:linear-gradient(145deg,#124b3d,#15513f)!important;
+  color:#75f0bc!important;border-color:#2a8a68!important;
+}
+:root[data-theme="dark"] .ratio-cell.good strong{color:#83f2c2!important}
+:root[data-theme="dark"] .ratio-cell.good small,
+:root[data-theme="dark"] .ratio-cell.good .ratio-plan{color:#b5f5d9!important}
+:root[data-theme="dark"] .ratio-cell.warn{
+  background:linear-gradient(145deg,#4c3c1b,#51401e)!important;
+  color:#ffdc7d!important;border-color:#92712e!important;
+}
+:root[data-theme="dark"] .ratio-cell.warn strong{color:#ffe08a!important}
+:root[data-theme="dark"] .ratio-cell.warn small,
+:root[data-theme="dark"] .ratio-cell.warn .ratio-plan{color:#ffebba!important}
+:root[data-theme="dark"] .ratio-cell.bad{
+  background:linear-gradient(145deg,#4b252d,#542932)!important;
+  color:#ff9da5!important;border-color:#934451!important;
+}
+:root[data-theme="dark"] .ratio-cell.bad strong{color:#ffadb3!important}
+:root[data-theme="dark"] .ratio-cell.bad small,
+:root[data-theme="dark"] .ratio-cell.bad .ratio-plan{color:#ffd0d3!important}
+:root[data-theme="dark"] .ratio-cell.future{border-style:dashed!important}
+
+/* Tables: dark blue headers, zebra body; keep semantic columns coloured. */
+:root[data-theme="dark"] .report-performance-ns-table th,
+:root[data-theme="dark"] .productivity-table th,
+:root[data-theme="dark"] .productivity-hour-table th,
+:root[data-theme="dark"] .mtd-rank-table th,
+:root[data-theme="dark"] .cause-detail-table th{
+  background:#29415d!important;color:#f4f7fc!important;border-color:#49627e!important;
+}
+:root[data-theme="dark"] .report-performance-ns-table td,
+:root[data-theme="dark"] .productivity-table td,
+:root[data-theme="dark"] .productivity-hour-table td,
+:root[data-theme="dark"] .mtd-rank-table td,
+:root[data-theme="dark"] .cause-detail-table td{
+  background:#1a2b41!important;color:#eaf1fa!important;border-color:#3b526d!important;
+}
+:root[data-theme="dark"] .report-performance-ns-table tbody tr:nth-child(even) td,
+:root[data-theme="dark"] .productivity-table tbody tr:nth-child(even) td,
+:root[data-theme="dark"] .productivity-hour-table tbody tr:nth-child(even) td,
+:root[data-theme="dark"] .mtd-rank-table tbody tr:nth-child(even) td{
+  background:#20334b!important;
+}
+:root[data-theme="dark"] .report-performance-ns-table .num-done,
+:root[data-theme="dark"] .report-performance-ns-table .num-estimate,
+:root[data-theme="dark"] .report-performance-ns-table .num-issue{
+  font-weight:900!important;
+}
+/* Productivity per-hour special columns retain their original meaning colours. */
+:root[data-theme="dark"] .productivity-table th:nth-child(4),
+:root[data-theme="dark"] .productivity-table td:nth-child(4){
+  background:#174638!important;color:#8aefbd!important;border-color:#2c795f!important;
+}
+:root[data-theme="dark"] .productivity-table th:nth-child(7),
+:root[data-theme="dark"] .productivity-table td:nth-child(7){
+  background:#4a3024!important;color:#ffc18e!important;border-color:#85563d!important;
+}
+:root[data-theme="dark"] .mtd-rank-table .mtd-prod{color:#55e0a8!important}
+
+/* Kendala category colours: customer=gold, technical=coral, other=violet. */
+:root[data-theme="dark"] .cause-card.customer .cause-icon{
+  background:#4a3a18!important;color:#ffdc76!important;
+}
+:root[data-theme="dark"] .cause-card.technical .cause-icon{
+  background:#4b2930!important;color:#ff9ba4!important;
+}
+:root[data-theme="dark"] .cause-card.other .cause-icon{
+  background:#302e55!important;color:#c5b9ff!important;
+}
+:root[data-theme="dark"] .cause-card.customer .cause-card-total strong{color:#ffda72!important}
+:root[data-theme="dark"] .cause-card.technical .cause-card-total strong{color:#ff929b!important}
+:root[data-theme="dark"] .cause-card.other .cause-card-total strong{color:#c2b6ff!important}
+:root[data-theme="dark"] .cause-item{
+  background:#1c3047!important;border-color:#3b526d!important;
+}
+:root[data-theme="dark"] .cause-item:hover{background:#29425d!important}
+:root[data-theme="dark"] .cause-item>span{color:#edf3fb!important}
+:root[data-theme="dark"] .cause-item small{color:#bdcadd!important}
+:root[data-theme="dark"] .cause-count{
+  background:#294968!important;color:#e5f2ff!important;border:1px solid #4b7197!important;
+}
+
+/* Ranking and productivity matrix use readable cool surfaces + green highlights. */
+:root[data-theme="dark"] .mtd-productivity-panel .mtd-kpi{
+  background:linear-gradient(145deg,#223751,#1b2c42)!important;
+  border-color:#405a77!important;
+}
+:root[data-theme="dark"] .mtd-productivity-panel .mtd-kpi span,
+:root[data-theme="dark"] .mtd-productivity-panel .mtd-kpi em{color:#c1cede!important}
+:root[data-theme="dark"] .mtd-productivity-panel .mtd-kpi strong{color:#f4f7fc!important}
+:root[data-theme="dark"] .mtd-rank-table td{background:#1b2d43!important;color:#edf3fb!important}
+:root[data-theme="dark"] .mtd-rank-table tbody tr:nth-child(even) td{background:#223750!important}
+:root[data-theme="dark"] .mtd-rank-table .mtd-prod{color:#55e0a8!important}
+
+/* Controls, modal and map popups. */
+:root[data-theme="dark"] .btn-light,
+:root[data-theme="dark"] .btn-outline-secondary{
+  background:#29415d!important;color:#edf4fc!important;border-color:#526d8b!important;
+}
+:root[data-theme="dark"] .dropdown-menu,
+:root[data-theme="dark"] .modal-content{
+  background:#1b2d43!important;color:#edf3fb!important;border-color:#405a77!important;
+}
+:root[data-theme="dark"] .dropdown-item{color:#eaf1fa!important}
+:root[data-theme="dark"] .dropdown-item:hover{background:#2a4664!important}
+:root[data-theme="dark"] .leaflet-popup-content-wrapper,
+:root[data-theme="dark"] .leaflet-popup-tip{
+  background:#1b2d43!important;color:#edf3fb!important;
+}
+:root[data-theme="dark"] .leaflet-popup-content{color:#edf3fb!important}
+:root[data-theme="dark"] .leaflet-control-zoom a,
+:root[data-theme="dark"] .leaflet-control-layers{
+  background:#203750!important;color:#f0f5fb!important;border-color:#49627e!important;
+}
+:root[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#536b86!important}
+:root[data-theme="dark"] ::-webkit-scrollbar-track{background:#142238!important}
