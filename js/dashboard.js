@@ -720,7 +720,7 @@
       <tfoot><tr><th>RATA-RATA POIN PS / HARI</th>${totalCells}<td class="dp-total">${fmt(monthTotalPoints)}</td></tr>
       <tr><th>RATA-RATA TEKNISI AKTIF</th>${techCells}<td>${fmt(monthTechCount)}</td></tr>
       <tr><th>RATA-RATA PROD / TEKNISI</th>${avgCells}<td class="dp-average">${fmt(monthAverage)}</td></tr></tfoot></table></div>
-      <div class="dp-note"><b>Perhitungan:</b> HSI, NS, PDA, VULA, WMS = 1 poin/WO; MO dan ORBIT = 0,25 poin/WO. Sumber data diambil dari seluruh data Google Sheets yang dimuat backend (tidak terpengaruh filter tanggal/teknisi/work zone pada laporan per jam). Hanya status progres PS dan nama teknisi berawalan PTJ yang dihitung. Poin tim dibagi rata ke jumlah anggota (pemisah nama menggunakan tanda &amp;). TOTAL PERIODE adalah rata-rata poin per hari per anggota tim selama rentang tanggal terpilih (termasuk hari bernilai 0). Baris footer menampilkan rata-rata harian pada rentang tersebut.</div>
+      <div class="dp-note"><b>Perhitungan:</b> HSI, NS, PDA, VULA, WMS = 1 poin/WO; MO dan ORBIT = 0,25 poin/WO. Sumber data diambil dari seluruh data Google Sheets.</div>
     </section>`;
   }
 
