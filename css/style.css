@@ -1763,3 +1763,199 @@ ACTIVE FILTER
 }
 :root[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#536b86!important}
 :root[data-theme="dark"] ::-webkit-scrollbar-track{background:#142238!important}
+
+
+/* ==========================================================
+   PTJ DARK MODE REFINEMENT — USER REVIEWED FIXES
+   IMPORTANT: every rule is scoped to data-theme="dark".
+   Light Mode, application logic, calculations and status meaning
+   are intentionally untouched.
+   ========================================================== */
+
+/* Monitoring Live — soften Detail WO instead of harsh black blocks. */
+:root[data-theme="dark"] #detailWO{
+  background:linear-gradient(180deg,#1b2b40 0%,#17263a 100%)!important;
+  color:#eaf1fa!important;
+  border-color:#3b526d!important;
+  border-radius:0 0 10px 10px;
+}
+:root[data-theme="dark"] #detailWO table{
+  border-collapse:separate!important;
+  border-spacing:0!important;
+  overflow:hidden;
+  border:1px solid #3b526d!important;
+  border-radius:8px!important;
+  background:#1b2b40!important;
+}
+:root[data-theme="dark"] #detailWO tr:nth-child(odd) th,
+:root[data-theme="dark"] #detailWO tr:nth-child(odd) td{background:#20334b!important}
+:root[data-theme="dark"] #detailWO tr:nth-child(even) th,
+:root[data-theme="dark"] #detailWO tr:nth-child(even) td{background:#1b2b40!important}
+:root[data-theme="dark"] #detailWO th{
+  color:#b9c9dc!important;
+  font-weight:700!important;
+  border-bottom:1px solid #354b64!important;
+  padding:9px 10px!important;
+}
+:root[data-theme="dark"] #detailWO td{
+  color:#f0f5fb!important;
+  border-bottom:1px solid #354b64!important;
+  padding:9px 10px!important;
+  overflow-wrap:anywhere;
+}
+:root[data-theme="dark"] #detailWO tr:last-child th,
+:root[data-theme="dark"] #detailWO tr:last-child td{border-bottom:0!important}
+
+/* Shared report branding — make company and report headings readable. */
+:root[data-theme="dark"] .capture-company,
+:root[data-theme="dark"] .capture-title,
+:root[data-theme="dark"] .report-heading h2,
+:root[data-theme="dark"] .report-heading h1{
+  color:#f4f8ff!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.16);
+}
+:root[data-theme="dark"] .capture-subtitle,
+:root[data-theme="dark"] .report-heading p,
+:root[data-theme="dark"] .capture-meta,
+:root[data-theme="dark"] .capture-meta b{
+  color:#c2d0e1!important;
+}
+:root[data-theme="dark"] .capture-brand{border-bottom-color:#5aa8f5!important}
+:root[data-theme="dark"] .capture-live{
+  background:#203c5a!important;color:#dceeff!important;border-color:#527ba4!important;
+}
+
+/* Performansi Harian — notes/footer no longer render as white strips. */
+:root[data-theme="dark"] .report-data-note,
+:root[data-theme="dark"] .performance-source-note,
+:root[data-theme="dark"] .report-footnote,
+:root[data-theme="dark"] .report-muted,
+:root[data-theme="dark"] .v5-note,
+:root[data-theme="dark"] .dp-note,
+:root[data-theme="dark"] .performance-area-foot,
+:root[data-theme="dark"] .capture-footer{
+  background:#192a3f!important;
+  color:#bdcadd!important;
+  border-color:#3b526d!important;
+}
+:root[data-theme="dark"] .report-data-note p,
+:root[data-theme="dark"] .performance-source-note p,
+:root[data-theme="dark"] .report-data-note b,
+:root[data-theme="dark"] .performance-source-note b,
+:root[data-theme="dark"] .report-footnote b,
+:root[data-theme="dark"] .dp-note b{
+  color:#e6eef8!important;
+}
+:root[data-theme="dark"] .performance-source-note .negative,
+:root[data-theme="dark"] .report-data-note .negative{color:#ff999f!important}
+
+/* Productivity report — headings and area labels. */
+:root[data-theme="dark"] .area-report-block,
+:root[data-theme="dark"] .area-capture,
+:root[data-theme="dark"] .productivity-capture{
+  background:#17263a!important;
+  color:#edf3fb!important;
+  border-color:#3b526d!important;
+}
+:root[data-theme="dark"] .area-copy-toolbar{
+  background:linear-gradient(90deg,#203b59,#1d3450)!important;
+  color:#eaf3ff!important;
+  border-color:#405a77!important;
+}
+:root[data-theme="dark"] .area-copy-toolbar>b{color:#f1f6fd!important}
+:root[data-theme="dark"] .area-report-block .capture-company,
+:root[data-theme="dark"] .area-report-block .capture-title,
+:root[data-theme="dark"] .productivity-capture .capture-company,
+:root[data-theme="dark"] .productivity-capture .capture-title{
+  color:#f4f8ff!important;
+}
+:root[data-theme="dark"] .area-report-block .capture-subtitle,
+:root[data-theme="dark"] .productivity-capture .capture-subtitle{color:#c1d0e2!important}
+:root[data-theme="dark"] .area-report-block .capture-footer,
+:root[data-theme="dark"] .productivity-capture .capture-footer{
+  background:#192a3f!important;color:#b9c9dc!important;border-color:#405671!important;
+}
+:root[data-theme="dark"] .sto-section-head{
+  background:linear-gradient(90deg,#1d5b9a,#236fae)!important;
+  color:#f7fbff!important;
+}
+:root[data-theme="dark"] .tech-name{color:#eaf3ff!important}
+:root[data-theme="dark"] .productivity-hour-table .hour-ps,
+:root[data-theme="dark"] .productivity-hour-table .total-ps{
+  background:#123f35!important;color:#79e8b8!important;border-color:#286b58!important;font-weight:800!important;
+}
+:root[data-theme="dark"] .productivity-hour-table .hour-estimate,
+:root[data-theme="dark"] .productivity-hour-table .total-estimate{
+  background:#49391d!important;color:#ffdc83!important;border-color:#80632f!important;font-weight:800!important;
+}
+:root[data-theme="dark"] .productivity-hour-table .hour-issue,
+:root[data-theme="dark"] .productivity-hour-table .total-issue{
+  background:#49272e!important;color:#ffa0a7!important;border-color:#81434e!important;font-weight:800!important;
+}
+:root[data-theme="dark"] .productivity-hour-table .total-left{background:#263a54!important;color:#d9e9fb!important}
+:root[data-theme="dark"] .productivity-hour-table .prod-cell{background:#183d35!important;color:#7be7b9!important;font-weight:900!important}
+
+/* Daily productivity matrix — override its embedded light inline palette
+   only while dark theme is active; keep green >=2.00 meaning unchanged. */
+:root[data-theme="dark"] .daily-prod-matrix{
+  background:#17263a!important;border-color:#405671!important;color:#edf3fb!important;
+}
+:root[data-theme="dark"] .daily-prod-matrix .dp-toolbar{
+  background:#1c3048!important;border-color:#405671!important;
+}
+:root[data-theme="dark"] .daily-prod-matrix .dp-toolbar label,
+:root[data-theme="dark"] .daily-prod-matrix .dp-legend{color:#c6d4e5!important}
+:root[data-theme="dark"] .daily-prod-matrix .dp-toolbar select,
+:root[data-theme="dark"] .daily-prod-matrix .dp-toolbar input{
+  background:#122238!important;color:#f0f5fc!important;border-color:#4a6380!important;
+}
+:root[data-theme="dark"] .daily-prod-matrix .dp-table{
+  background:#344a63!important;color:#eaf1fa!important;
+}
+:root[data-theme="dark"] .daily-prod-matrix .dp-table thead th{
+  background:#29415d!important;color:#f4f8ff!important;border-color:#405a77!important;
+}
+:root[data-theme="dark"] .daily-prod-matrix .dp-table .dp-team,
+:root[data-theme="dark"] .daily-prod-matrix .dp-table thead .dp-team,
+:root[data-theme="dark"] .daily-prod-matrix .dp-table tfoot th{
+  background:#203650!important;color:#f0f6ff!important;border-color:#405a77!important;
+}
+:root[data-theme="dark"] .daily-prod-matrix .dp-team small{color:#b9cadd!important}
+:root[data-theme="dark"] .daily-prod-matrix .dp-table .dp-zero{
+  background:#1b2b40!important;color:#9eafc3!important;
+}
+:root[data-theme="dark"] .daily-prod-matrix .dp-table .dp-value{
+  background:#203e60!important;color:#9dccff!important;font-weight:800!important;
+}
+:root[data-theme="dark"] .daily-prod-matrix .dp-table .dp-high{
+  background:#124b3b!important;color:#83f0bd!important;font-weight:900!important;
+}
+:root[data-theme="dark"] .daily-prod-matrix .dp-table .dp-total,
+:root[data-theme="dark"] .daily-prod-matrix .dp-table .dp-summary{
+  background:#263b60!important;color:#c5d7ff!important;font-weight:900!important;
+}
+:root[data-theme="dark"] .daily-prod-matrix .dp-table .dp-average,
+:root[data-theme="dark"] .daily-prod-matrix .dp-table tfoot tr:last-child td{
+  background:#174638!important;color:#86efc1!important;font-weight:900!important;
+}
+:root[data-theme="dark"] .daily-prod-matrix .dp-table tfoot td{
+  background:#20334b!important;color:#e5eef9!important;
+}
+:root[data-theme="dark"] .daily-prod-matrix .dp-note{
+  background:#192a3f!important;color:#c1cede!important;border-top:1px solid #405671!important;
+}
+:root[data-theme="dark"] .daily-prod-matrix .dp-note b{color:#f0f6ff!important}
+
+/* Ensure report/table wrappers never expose white background gaps. */
+:root[data-theme="dark"] .report-content,
+:root[data-theme="dark"] .report-table-wrap,
+:root[data-theme="dark"] .table-responsive,
+:root[data-theme="dark"] .performance-area-grid,
+:root[data-theme="dark"] .performance-area-card,
+:root[data-theme="dark"] .report-panel-wide{
+  background-color:#17263a!important;
+  border-color:#3b526d!important;
+}
+:root[data-theme="dark"] .performance-area-foot,
+:root[data-theme="dark"] .report-footnote,
+:root[data-theme="dark"] .capture-footer{color:#bdcadd!important}
