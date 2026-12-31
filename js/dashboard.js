@@ -446,7 +446,7 @@
           if (kind === 'KENDALA') cell.kendala++;
         }
       });
-      record.prod = record.ps / record.technicianCount;
+      record.prod = (record.ps + record.estimasi) / record.technicianCount;
       return record;
     }).sort((a, b) => AREA_ORDER.indexOf(a.area) - AREA_ORDER.indexOf(b.area) || a.name.localeCompare(b.name));
   }
@@ -607,77 +607,7 @@
     const techCells = dailyTechCount.map(value => `<td>${value || '0'}</td>`).join('');
     const avgCells = dailyAverage.map(value => `<td class="dp-average">${fmt(value)}</td>`).join('');
 
-    // Ringkasan MTD dan ranking teknisi memakai rentang tanggal yang sama
-    // dengan matriks di bawah. Data dihitung per orang; poin tim dibagi rata.
-    const ranking = records.map(record => {
-      const teamPs = monthData.filter(row => String(row.teknisi || '').trim() === record.team).length;
-      const psPerPerson = teamPs / record.members;
-      // Sama dengan matriks harian: rata-rata poin per orang per hari pada rentang terpilih.
-      const productivityPerPerson = record.dailyPoints.reduce((sum, value) => sum + value, 0) / visibleDays.length;
-      // Rata-rata jumlah WO PS per orang per hari pada rentang terpilih.
-      const averagePsPerPerson = psPerPerson / visibleDays.length;
-      return {
-        team: record.team,
-        members: record.members,
-        psPerPerson,
-        averagePsPerPerson,
-        productivity: productivityPerPerson
-      };
-    }).sort((a, b) => b.psPerPerson - a.psPerPerson || b.productivity - a.productivity || a.team.localeCompare(b.team));
-    const totalPsMtd = monthData.length;
-    const totalPointsMtd = monthData.reduce((total, row) => total + productivityPoint(row), 0);
-    const activePeople = records.reduce((total, record) => total + record.members, 0);
-    // KPI MTD memakai rata-rata harian per orang, konsisten dengan matriks bawah.
-    const avgProductivityMtd = activePeople && visibleDays.length
-      ? totalPointsMtd / activePeople / visibleDays.length
-      : 0;
-    const avgPsPerPerson = activePeople && visibleDays.length
-      ? totalPsMtd / activePeople / visibleDays.length
-      : 0;
-    const activeTeams = records.length;
-    const topRows = ranking.slice(0, 10).map((item, index) => `
-      <tr>
-        <td class="mtd-rank">${index + 1}</td>
-        <td class="mtd-tech"><b>${safe(item.team)}</b><small>${item.members} orang</small></td>
-        <td class="mtd-number">${fmt(item.psPerPerson)}</td>
-        <td class="mtd-number">${fmt(item.averagePsPerPerson)}</td>
-        <td class="mtd-number mtd-prod">${fmt(item.productivity)}</td>
-      </tr>`).join('');
-    const mtdSummary = `<section class="report-panel report-panel-wide mtd-productivity-panel" id="mtdRankingCapture">
-      <style>
-        .mtd-productivity-panel{margin-bottom:16px;border:1px solid #d8e2ee;border-radius:13px;overflow:hidden;background:#fff}
-        .mtd-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 17px;background:linear-gradient(115deg,#102b4e,#1c5685);color:#fff}
-        .mtd-head h3{margin:0;color:#fff;font-size:16px;font-weight:800}.mtd-head small{color:#d9e9f8}
-        .mtd-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:13px;background:#f5f8fc}
-        .mtd-kpi{padding:12px;border:1px solid #dce5ef;border-radius:9px;background:#fff;min-width:0}
-        .mtd-kpi span{display:block;color:#64748b;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.3px}
-        .mtd-kpi strong{display:block;margin-top:5px;color:#153c66;font-size:23px;font-weight:850}
-        .mtd-kpi em{display:block;margin-top:3px;color:#64748b;font-size:10px;font-style:normal}
-        .mtd-rank-wrap{padding:9px 11px 12px}
-        .mtd-rank-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px;color:#173b61;font-size:13px;font-weight:800}
-        .mtd-rank-table{width:100%;border-collapse:separate;border-spacing:0;font-size:10px}
-        .mtd-rank-table th{padding:6px 8px;background:#eaf1f8;color:#294765;text-align:left}
-        .mtd-rank-table td{padding:5px 8px;border-bottom:1px solid #e8edf3}
-        .mtd-rank-table tbody tr:nth-child(even){background:#f8fafc}
-        .mtd-rank-table .mtd-rank{width:42px;text-align:center;color:#1d4ed8;font-weight:900}
-        .mtd-tech small{display:block;margin-top:2px;color:#64748b;font-size:9px;font-weight:500}
-        .mtd-number{text-align:center;font-weight:800;color:#334155}.mtd-prod{color:#087b50}
-        .mtd-copy{border:0;border-radius:7px;padding:7px 11px;background:#15945d;color:#fff;font-size:11px;font-weight:700}
-        @media(max-width:760px){.mtd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-      </style>
-      <div class="mtd-head"><div><h3>MTD Produktivitas & Top 10 Teknisi</h3><small>${safe(monthLabel)} • ${safe(productivityStartDate)} sampai ${safe(productivityEndDate)}</small></div><button type="button" class="mtd-copy no-capture" id="btnCopyMtdRankingImage"><i class="bi bi-clipboard-image"></i> Copy Gambar MTD & Ranking</button></div>
-      <div class="mtd-kpis">
-        <div class="mtd-kpi"><span>Total PS MTD</span><strong>${totalPsMtd}</strong><em>PS selesai dalam rentang terpilih</em></div>
-        <div class="mtd-kpi"><span>Total Poin Produktivitas</span><strong>${fmt(totalPointsMtd)}</strong><em>Bobot layanan sesuai ketentuan</em></div>
-        <div class="mtd-kpi"><span>Teknisi Aktif</span><strong>${activePeople}</strong><em>${activeTeams} tim / kelompok</em></div>
-        <div class="mtd-kpi"><span>Rata-rata Produktivitas</span><strong>${fmt(avgProductivityMtd)}</strong><em>Poin / orang / hari • PS rata-rata: ${fmt(avgPsPerPerson)}</em></div>
-      </div>
-      <div class="mtd-rank-wrap"><div class="mtd-rank-title"><span>10 Besar Teknisi — PS Terbanyak & Produktivitas</span><small>Urutan berdasarkan PS per orang</small></div>
-        <table class="mtd-rank-table"><thead><tr><th style="width:42px">Rank</th><th>Tim / Teknisi</th><th style="text-align:center">PS MTD / Orang</th><th style="text-align:center">Rata-Rata PS / Orang / Hari</th><th style="text-align:center">Produktivitas / Orang / Hari</th></tr></thead><tbody>${topRows || '<tr><td colspan="5" style="text-align:center;padding:16px">Belum ada data PS pada rentang ini.</td></tr>'}</tbody></table>
-      </div>
-    </section>`;
-
-    return `${mtdSummary}<section class="report-panel report-panel-wide daily-prod-matrix">
+    return `<section class="report-panel report-panel-wide daily-prod-matrix">
       <style>
         .daily-prod-matrix{margin-bottom:16px;overflow:hidden;border:1px solid #d9e2ef;border-radius:13px;background:#fff}
         .daily-prod-matrix .report-panel-title{padding:15px 17px;background:linear-gradient(115deg,#102b4e,#174b78);color:#fff;border:0}
@@ -720,7 +650,7 @@
       <tfoot><tr><th>RATA-RATA POIN PS / HARI</th>${totalCells}<td class="dp-total">${fmt(monthTotalPoints)}</td></tr>
       <tr><th>RATA-RATA TEKNISI AKTIF</th>${techCells}<td>${fmt(monthTechCount)}</td></tr>
       <tr><th>RATA-RATA PROD / TEKNISI</th>${avgCells}<td class="dp-average">${fmt(monthAverage)}</td></tr></tfoot></table></div>
-      <div class="dp-note"><b>Perhitungan:</b> HSI, NS, PDA, VULA, WMS = 1 poin/WO; MO dan ORBIT = 0,25 poin/WO. Sumber data diambil dari seluruh data Google Sheets.</div>
+      <div class="dp-note"><b>Perhitungan:</b> HSI, NS, PDA, VULA, WMS = 1 poin/WO; MO dan ORBIT = 0,25 poin/WO. Sumber data diambil dari seluruh data Google Sheets yang dimuat backend (tidak terpengaruh filter tanggal/teknisi/work zone pada laporan per jam). Hanya status progres PS dan nama teknisi berawalan PTJ yang dihitung. Poin tim dibagi rata ke jumlah anggota (pemisah nama menggunakan tanda &amp;). TOTAL PERIODE adalah rata-rata poin per hari per anggota tim selama rentang tanggal terpilih (termasuk hari bernilai 0). Baris footer menampilkan rata-rata harian pada rentang tersebut.</div>
     </section>`;
   }
 
@@ -749,7 +679,7 @@
       const totals = {
         tech: sum(list, 'technicianCount'), total: sum(list, 'total'), ps: sum(list, 'ps'),
         estimasi: sum(list, 'estimasi'), kendala: sum(list, 'kendala'), sisa: sum(list, 'sisa'),
-        belum: sum(list, 'belum'), prod: (sum(list, 'ps') / Math.max(1, sum(list, 'technicianCount')))
+        belum: sum(list, 'belum'), prod: ((sum(list, 'ps') + sum(list, 'estimasi')) / Math.max(1, sum(list, 'technicianCount')))
       };
       const hourTotals = HOUR_BUCKETS.map(hour => {
         const ps = sum(list.map(x => x.hours[hour]), 'ps');
@@ -763,7 +693,7 @@
       return `<div class="area-report-block"><div class="area-copy-toolbar no-capture"><b>${safe(area)}</b><div class="d-flex gap-2 flex-wrap"><button type="button" class="btn btn-outline-primary btn-sm" onclick="copyV5AreaText(${areaIndex})"><i class="bi bi-clipboard"></i> Copy Teks ${safe(area)}</button><button type="button" class="btn btn-success btn-sm" onclick="copyV5AreaImage(${areaIndex})"><i class="bi bi-clipboard-image"></i> Copy Gambar ${safe(area)}</button></div></div><div class="area-capture" id="${areaCapture}">${reportHeader('PRODUKTIVITAS TEKNISI PER JAM', area)}${areaTable}<div class="capture-footer">PT PUTRA TIMUR JAYA • ${safe(area)} • Periode ${safe(reportDate())} • Sumber jam AU dan status progres AV</div></div></div>`;
     }).join('');
 
-    const note = `<div class="report-data-note compact-note"><b>Pembagian area:</b> AREA 1 = CMI + NJG; AREA 2 = BTJ + CLL + GNH. Nama teknisi yang sama pada beberapa STO dalam satu area digabung menjadi satu baris; jumlah WO dan progres dijumlahkan. <b>Sumber perhitungan:</b> Jam update AU (JAM), status progres AV (STATUS). <b>${jamFilled}/${data.length}</b> baris memiliki jam terbaca; <b>${progressFilled}/${data.length}</b> baris memiliki status progres. Baris tanpa jam tetap masuk total area tetapi tidak ke bucket jam. PROD = jumlah PS dibagi jumlah personel pada nama teknisi (dipisahkan tanda &). ${unmappedCount ? `<b>Perhatian:</b> ${unmappedCount} baris work zone tidak dikenali dan tidak dimasukkan ke dua area.` : ''}</div>`;
+    const note = `<div class="report-data-note compact-note"><b>Pembagian area:</b> AREA 1 = CMI + NJG; AREA 2 = BTJ + CLL + GNH. Nama teknisi yang sama pada beberapa STO dalam satu area digabung menjadi satu baris; jumlah WO dan progres dijumlahkan. <b>Sumber perhitungan:</b> Jam update AU (JAM), status progres AV (STATUS). <b>${jamFilled}/${data.length}</b> baris memiliki jam terbaca; <b>${progressFilled}/${data.length}</b> baris memiliki status progres. Baris tanpa jam tetap masuk total area tetapi tidak ke bucket jam. PROD = (jumlah PS + jumlah Estimasi) dibagi jumlah personel pada nama teknisi (dipisahkan tanda &). ${unmappedCount ? `<b>Perhatian:</b> ${unmappedCount} baris work zone tidak dikenali dan tidak dimasukkan ke dua area.` : ''}</div>`;
 
     const target = $('productivityReport');
     if (target) {
@@ -903,18 +833,6 @@
       alert('Gagal menyalin teks: ' + error.message);
     }
   };
-
-  window.copyMtdRankingImage = function() {
-    const node = $('mtdRankingCapture');
-    copyNodeAsImage(node, 'MTD Produktivitas & Top 10 Teknisi').catch(error => {
-      console.error(error);
-      alert('Belum bisa menyalin gambar MTD & ranking: ' + error.message);
-    });
-  };
-
-  document.addEventListener('click', event => {
-    if (event.target.closest('#btnCopyMtdRankingImage')) window.copyMtdRankingImage();
-  });
 
   window.copyDailyProductivityImage = function() {
     // Hanya matriks Produktivitas PS Harian & MTD yang disalin sebagai satu gambar utuh.
